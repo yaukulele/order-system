@@ -15397,7 +15397,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     if(x.replied)h+='<div style="font-size:12px;margin-top:6px;color:#2d7a4f">我們回過：'+esc(x.replied.text)+' <span style="color:var(--dm)">'+esc(x.replied.date||'')+'</span></div>';
     if(x.pchomeStaff)h+='<div style="font-size:11px;color:var(--dm);margin-top:4px">PChome 窗口：'+esc(x.pchomeStaff)+'</div>';
     if(x.kind==='refund')h+='<div style="font-size:12px;margin-top:4px">退 '+esc(x.qty||1)+' 件'+(x.ship&&x.ship.id?'｜退貨物流 '+esc(x.ship.vendor)+' '+esc(x.ship.id):'')+(x.diy?'｜廠商自取':'')+'<br><span style="color:var(--dm)">東西收回來檢查後，到 PChome 後台回驗貨結果（合格／不合格）</span></div>';
-    if(x.kind==='shipiderror'&&x.detail)h+='<div style="font-size:11px;color:var(--dm);margin-top:4px;font-family:var(--mono)">'+esc(JSON.stringify(x.detail).slice(0,200))+'</div>';
+    if(x.kind==='shipiderror'&&x.detail){const d=x.detail;h+='<div style="font-size:12px;margin-top:4px">PChome 登記的單號：<b style="font-family:var(--mono)">'+esc(d.ShipId||'—')+'</b>'+(d.ShipVendorId?'（'+esc(d.ShipVendorId==='Kerry'?'大榮':d.ShipVendorId)+'）':'')+(d.VendorShipDate?'｜出貨日 '+esc(d.VendorShipDate):'')+(d.TransDate?'｜轉單 '+esc(d.TransDate):'')+'</div>'}
     // 動作
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">';
     if(x.kind==='ask')h+='<button class="btn btn-sm" onclick="ibAskDetail(\''+esc(x.key)+'\')">'+(ibOpen[x.key]&&ibOpen[x.key].msgs?'重抓對話':'看對話')+'</button>';
