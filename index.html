@@ -1295,7 +1295,7 @@ body.has-batch-bar .main{padding-bottom:140px}
 <body>
 <div class="offline-banner hidden" id="offline-banner">⚠️ 已離線 — 你的修改會在連線恢復後同步</div>
 <div class="hdr"><h1>📦 訂單管理系統<small>MOMO + PChome</small></h1><div style="display:flex;align-items:center;gap:8px"><span id="sync-badge" class="sync-dot sync-off"><span class="dot dot-off"></span>連線中...</span><button class="btn tdmod" id="bell" style="font-size:13px;position:relative" title="待辦提醒（點開便利貼）">🔔<span class="bell-badge hidden" id="bell-n">0</span></button><a class="btn" id="voice-btn" href="https://yu-toolbox-production.up.railway.app/voice" target="_blank" rel="noopener" title="語音助理：用講的查單、建單、加購、改狀態（講完畫面確認才會改）" style="font-size:11px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg></a><button class="btn" id="theme-btn" onclick="toggleTheme()" style="font-size:11px" title="切換亮色/暗色">🌙</button><button class="btn" id="notif-btn" onclick="toggleNotifications()" style="font-size:11px" title="桌面通知">🔕</button><button class="btn" onclick="showShortcutsHelp()" style="font-size:11px" title="鍵盤捷徑（按 ? 快速打開）">⌨️</button><button class="btn" onclick="location.reload()" style="font-size:11px">🔄</button></div></div>
-<div class="tabs"><button class="tab active" onclick="showTab('import')">匯入</button><button class="tab" onclick="showTab('list')">列表 <span class="badge" id="cnt">0</span></button><button class="tab" onclick="showTab('schedule')">安裝 <span class="badge" id="sched-cnt" style="background:#fef9ec;color:#b45309">0</span></button><button class="tab" onclick="showTab('region')">區域 <span class="badge" id="region-cnt" style="background:#e8eef9;color:#1657b5">0</span></button><button class="tab" onclick="showTab('delivery')">親送 <span class="badge" id="deliv-cnt" style="background:#fce7f3;color:#be185d">0</span></button><button class="tab" onclick="showTab('output')">輸出</button><button class="tab" onclick="showTab('stats')">統計</button><button class="tab" onclick="showTab('recon')">對帳</button><button class="tab" onclick="showTab('customers')">客戶</button><button class="tab" onclick="showTab('account')">帳號 <span id="user-badge" style="font-size:10px;color:var(--dm);margin-left:4px"></span></button><button class="tab" onclick="showTab('todo')">待辦 <span class="badge" id="todo-cnt" style="background:#eef7f1;color:#2d7a4f">0</span></button><button class="tab" onclick="showTab('punch')">打卡 <span class="badge" id="pk-badge" style="background:#e8eef9;color:#1657b5">—</span></button><button class="tab" onclick="showTab('stores')">超商與三方 <span class="badge" id="stores-cnt" style="background:#eef7f1;color:#2d7a4f">-</span></button><button class="tab" onclick="showTab('kerry')">大榮貨態 <span class="badge" id="kt-cnt" style="background:#dc2626;color:#fff;display:none" title="異常＋卡住 3 天以上的大榮單">0</span></button></div>
+<div class="tabs"><button class="tab active" onclick="showTab('import')">匯入</button><button class="tab" onclick="showTab('list')">列表 <span class="badge" id="cnt">0</span></button><button class="tab" onclick="showTab('schedule')">安裝 <span class="badge" id="sched-cnt" style="background:#fef9ec;color:#b45309">0</span></button><button class="tab" onclick="showTab('region')">區域 <span class="badge" id="region-cnt" style="background:#e8eef9;color:#1657b5">0</span></button><button class="tab" onclick="showTab('delivery')">親送 <span class="badge" id="deliv-cnt" style="background:#fce7f3;color:#be185d">0</span></button><button class="tab" onclick="showTab('output')">輸出</button><button class="tab" onclick="showTab('stats')">統計</button><button class="tab" onclick="showTab('recon')">對帳</button><button class="tab" onclick="showTab('customers')">客戶</button><button class="tab" onclick="showTab('account')">帳號 <span id="user-badge" style="font-size:10px;color:var(--dm);margin-left:4px"></span></button><button class="tab" onclick="showTab('todo')">待辦 <span class="badge" id="todo-cnt" style="background:#eef7f1;color:#2d7a4f">0</span></button><button class="tab" onclick="showTab('punch')">打卡 <span class="badge" id="pk-badge" style="background:#e8eef9;color:#1657b5">—</span></button><button class="tab" onclick="showTab('stores')">超商與三方 <span class="badge" id="stores-cnt" style="background:#eef7f1;color:#2d7a4f">-</span></button><button class="tab" onclick="showTab('kerry')">大榮貨態 <span class="badge" id="kt-cnt" style="background:#dc2626;color:#fff;display:none" title="異常＋卡住 3 天以上的大榮單">0</span></button><button class="tab" onclick="showTab('inbox')">客服 <span class="badge" id="ib-cnt" style="background:#dc2626;color:#fff;display:none" title="MOMO 問問＋PChome 客訴／聯絡單／退貨／單號錯誤，還沒處理的">0</span></button></div>
 
 <div class="main" id="tab-import"><div id="today-summary" style="display:none"></div><div class="card" style="background:linear-gradient(135deg,#f3e8ff,#fff);border:1px solid #d8b4fe"><div class="card-h" style="background:transparent"><h3>🏪 店內銷售</h3><div class="btn-row" style="justify-content:flex-end"><button class="btn" onclick="openStoreSaleModal()" style="background:#7e22ce;border-color:#7e22ce;color:#fff;font-weight:700;flex:0 0 auto;min-width:130px" title="櫃台現金/刷卡直購用">+ 新增訂單</button></div></div></div>
 <div class="card" style="background:linear-gradient(135deg,#e0e7ff,#fff);border:1px solid #a5b4fc"><div class="card-h" style="background:transparent"><h3>🔁 同行調貨</h3><div class="btn-row" style="justify-content:flex-end"><button class="btn" onclick="openTradeModal()" style="background:#4338ca;border-color:#4338ca;color:#fff;font-weight:700;flex:0 0 auto;min-width:130px" title="同行之間互相調貨（單號開頭「調」）">+ 新增訂單</button></div></div></div>
@@ -1376,6 +1376,7 @@ body.has-batch-bar .main{padding-bottom:140px}
 
 
 <div class="main hidden" id="tab-kerry"></div>
+<div class="main hidden" id="tab-inbox"></div>
 <div class="main hidden tdmod" id="tab-stores">
   <div class="st-top">
     <div class="st-h">MOMO 出貨</div>
@@ -2167,7 +2168,7 @@ function clearInput(){document.getElementById('raw-input').value='';document.get
 async function copyPCScript(){try{const r=await fetch('pchome-scraper.js?_='+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);const code=await r.text();await navigator.clipboard.writeText(code);alert('✅ PChome F12 撈單 script 已複製到剪貼簿！\n\n下一步：\n1. 切到 PChome 廠商後台「印貨資料 / 商品明細」view（看得到 商品名稱、收貨人、訂單編號 那個 view）\n2. F12 → Console → Ctrl+V → Enter\n3. 跳出 alert 顯示抓到 N 筆 → 訂單 JSON 已自動複製\n4. 回來這頁 → 在下方大框 Ctrl+V → 按「匯入雲端」')}catch(e){alert('複製失敗：'+e.message+'\n\n你可以直接打開 yaukulele.github.io/order-system/pchome-scraper.js 手動 copy')}}
 
 // ===== TABS =====
-function showTab(t){const tabs=['import','list','schedule','region','delivery','output','stats','recon','customers','account','todo','punch','stores','kerry'];try{localStorage.setItem('orderSysTab',t)}catch(_){}tabs.forEach(id=>document.getElementById('tab-'+id).classList.toggle('hidden',id!==t));document.querySelectorAll('.tabs .tab').forEach((b,i)=>b.classList.toggle('active',tabs[i]===t));window.scrollTo({top:0,behavior:'instant'});if(t==='list'){renderList();if(typeof momoLiveAutoSync==='function')momoLiveAutoSync(5*60*1000)}if(t==='schedule')renderSchedule();if(t==='region')renderRegion();if(t==='delivery')setDelivMode(_delivMode);if(t==='output')renderOutput();if(t==='stats')renderStats();if(t==='recon')renderRecon();if(t==='customers')renderCustomers();if(t==='account')renderAccount();if(t==='todo'&&window.__tdRender)window.__tdRender();if(t==='punch'&&window.PUNCH)PUNCH.render();if(t==='stores'&&window.__stRender)window.__stRender();if(t==='kerry')renderKerryTab()}
+function showTab(t){const tabs=['import','list','schedule','region','delivery','output','stats','recon','customers','account','todo','punch','stores','kerry','inbox'];try{localStorage.setItem('orderSysTab',t)}catch(_){}tabs.forEach(id=>document.getElementById('tab-'+id).classList.toggle('hidden',id!==t));document.querySelectorAll('.tabs .tab').forEach((b,i)=>b.classList.toggle('active',tabs[i]===t));window.scrollTo({top:0,behavior:'instant'});if(t==='list'){renderList();if(typeof momoLiveAutoSync==='function')momoLiveAutoSync(5*60*1000)}if(t==='schedule')renderSchedule();if(t==='region')renderRegion();if(t==='delivery')setDelivMode(_delivMode);if(t==='output')renderOutput();if(t==='stats')renderStats();if(t==='recon')renderRecon();if(t==='customers')renderCustomers();if(t==='account')renderAccount();if(t==='todo'&&window.__tdRender)window.__tdRender();if(t==='punch'&&window.PUNCH)PUNCH.render();if(t==='stores'&&window.__stRender)window.__stRender();if(t==='kerry')renderKerryTab();if(t==='inbox'&&window.ibRender)window.ibRender()}
 
 // ===== AUTH / 使用者帳號系統 =====
 let currentUser=null,currentRole='';
@@ -3532,6 +3533,17 @@ function momoLiveBadge(o){
 }
 function momoDiffBadge(o){if(momoLiveStale())return '';const m=momoMismatch(o);return m?'<span class="ct-badge ct-diff" style="cursor:pointer" title="'+esc(m)+'（點一下開「對狀態」修正）" onclick="event.stopPropagation();openMomoRecon(\''+esc(String(o.id))+'\')">≠ 不一致</span>':''}
 
+// MOMO 平台旗標直接顯示成徽章（杰哥 2026-11-29：原本只藏在滑鼠提示裡）
+function momoFlagBadge(o){
+  if(!o||o.platform==='PC'||momoLiveStale())return '';
+  const L=momoLiveOf(o);if(!L||L.gone)return '';
+  let h='';
+  if(L.cantContact)h+='<span class="ct-badge" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74" title="MOMO 標記這張單「電聯不上客人」（這種不算逾期罰款）">電聯不上</span>';
+  if(L.fines)h+='<span class="ct-badge ct-fine" title="MOMO 罰款旗標：這張單 MOMO 已經標記罰款">MOMO 已罰款</span>';
+  if(L.red&&L.red!=='正常')h+='<span class="ct-badge" style="background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5" title="MOMO 平台標記：'+esc(L.red)+'">MOMO '+esc(L.red)+'</span>';
+  return h;
+}
+
 // ===== 依平台分派（MOMO / 三方走 momo*，PChome 走 pc*）=====
 function platformLiveBadge(o){return (o&&o.platform==='PC')?pcLiveBadge(o):momoLiveBadge(o)}
 function platformDiffBadge(o){
@@ -4155,7 +4167,7 @@ function prepareOrderRow(o,opts){
   else if(_ct==='called')scmBadge=`<span class="ct-badge ct-called" title="已電聯客戶，尚未確認配送日">已電聯待指配</span>`;
   else if(_ct==='none')scmBadge=`<span class="ct-badge ct-none" title="MOMO 尚未電聯客戶排配送">尚未電聯</span>`;
   // MOMO 平台實際狀態（唯讀同步來的）＋ 跟本機狀態對不上的標記
-  const momoBadge=platformLiveBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o);
+  const momoBadge=platformLiveBadge(o)+momoFlagBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o)+(window.inboxOrderBadge?window.inboxOrderBadge(o):'');
   const momoDiff=platformDiffBadge(o);
   return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,momoBadge,momoDiff};
 }
@@ -15316,6 +15328,164 @@ document.addEventListener('DOMContentLoaded', ()=>{
   // 開頁就先抓一次，讓上面的徽章直接有數字（等登入/token 就緒，所以延遲幾秒）
   setTimeout(()=>stAutoSync(0), 4000);
 });
+})();
+</script>
+<script>
+/* ===== 客服收件匣（杰哥 2026-11-29：「都做 然後看怎麼整合到撈單系統上」）=====
+   MOMO 問問＋PChome 客訴／聯絡單／退貨（待驗貨）／單號錯誤，後端 momo-integration /api/inbox。
+   - 分頁「客服」：列出來、篩選、看對話、標記已處理、回覆（回覆要後端開 INBOX_REPLY_ENABLED 才送得出去）
+   - 列表每張訂單：有待處理的客服事項就掛一顆紅徽章，點了跳到客服分頁只看那張單
+   - 每 10 分鐘背景更新一次（後端自己也會推 Discord）*/
+(function(){
+  let IB=null, ibBusy=false, ibFilter='todo', ibOrder='', ibOpen={};
+  const KIND={ask:'MOMO 問問',complaint:'PChome 客訴',contact:'PChome 聯絡單',refund:'PChome 退貨',shipiderror:'PChome 單號錯誤'};
+  const COLOR={ask:'#d6336c',complaint:'#b91c1c',contact:'#1657b5',refund:'#b45309',shipiderror:'#7c3aed'};
+  const tok=()=>{try{const t=localStorage.getItem(MOMO_TK_KEY)||'';return (t&&!looksLikeUrl(t))?t:null}catch(e){return null}};
+  const hdr=()=>({'Content-Type':'application/json','X-API-Token':tok()||'','X-Op-Name':encodeURIComponent(currentUser||'')});
+  const todo=x=>x.needsReply&&!x.handled;
+  const ord14=s=>String(s||'').replace(/[^0-9]/g,'').slice(0,14);
+
+  async function ibLoad(fresh){
+    if(ibBusy||!tok())return;
+    ibBusy=true;ibRenderIfOpen();
+    try{
+      const r=await fetch(getMomoApi()+'/api/inbox'+(fresh?'?fresh=1':''),{headers:hdr()});
+      const j=await r.json();
+      if(j&&j.ok){IB=j;try{localStorage.setItem('ibCache',JSON.stringify({at:Date.now(),v:j}))}catch(e){}}
+      else IB=Object.assign({},IB||{},{loadErr:(j&&j.error)||('HTTP '+r.status)});
+    }catch(e){IB=Object.assign({},IB||{},{loadErr:e.message})}
+    ibBusy=false;ibBadge();ibRenderIfOpen();
+    if(typeof renderList==='function'&&!document.getElementById('tab-list').classList.contains('hidden'))renderList();
+  }
+  try{const c=JSON.parse(localStorage.getItem('ibCache')||'null');if(c&&c.v&&Date.now()-c.at<6*3600*1000)IB=c.v}catch(e){}
+
+  function ibBadge(){
+    const el=document.getElementById('ib-cnt');if(!el)return;
+    const n=IB&&IB.items?IB.items.filter(todo).length:0;
+    el.textContent=n;el.style.display=n?'':'none';
+  }
+  // 給列表用：這張單有沒有待處理的客服事項
+  window.inboxOrderBadge=function(o){
+    if(!IB||!IB.items||!o)return '';
+    const k=ord14(o.orderNo);if(!k)return '';
+    const hit=IB.items.filter(x=>todo(x)&&ord14(x.orderId)===k);
+    if(!hit.length)return '';
+    const names=[...new Set(hit.map(x=>KIND[x.kind]||x.kind))].join('、');
+    return '<span class="ct-badge" style="background:#dc2626;color:#fff;cursor:pointer" title="'+esc(names+' 還沒處理（點一下去客服分頁看）')+'" onclick="event.stopPropagation();ibGoOrder(\''+esc(k)+'\')">客服 '+hit.length+'</span>';
+  };
+  window.ibGoOrder=function(k){ibOrder=k;ibFilter='all';showTab('inbox')};
+
+  function localOrderOf(id){const k=ord14(id);if(!k||typeof orders==='undefined')return null;return orders.find(o=>ord14(o.orderNo)===k)||null}
+
+  function card(x){
+    const lo=localOrderOf(x.orderId);
+    const c=COLOR[x.kind]||'#555';
+    const open=!!ibOpen[x.key];
+    let h='<div class="ib-card'+(todo(x)?' ib-todo':'')+'" style="border:1px solid var(--bd);border-left:4px solid '+c+';border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--sf)">';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px">'
+      +'<b style="color:'+c+'">'+esc(KIND[x.kind]||x.kind)+'</b>'
+      +(x.typeName?'<span style="color:var(--dm)">'+esc(x.typeName)+'</span>':'')
+      +(x.time?'<span style="color:var(--dm);font-family:var(--mono)">'+esc(x.time)+'</span>':'')
+      +(todo(x)?'<span class="ct-badge" style="background:#dc2626;color:#fff">待處理</span>':x.handled?'<span class="ct-badge" style="background:#eef7f1;color:#2d7a4f">已處理 '+esc((x.handled.who||'')+' '+String(x.handled.at||'').slice(5,10))+'</span>':'<span class="ct-badge ct-gone">不用處理</span>')
+      +(x.status&&x.kind!=='ask'?'<span style="color:var(--dm)">'+esc(x.status==='Undisposed'?'未回覆':x.status==='NA'?'還沒回驗貨':x.status)+'</span>':'')
+      +'<span style="flex:1"></span>'
+      +(x.orderId?'<span style="font-family:var(--mono)">'+esc(x.orderId)+'</span>':'')
+      +(lo?' <button class="btn btn-sm" onclick="openEdit(\''+esc(lo.id)+'\')">開訂單 '+esc(lo.name||'')+'</button>':'')
+      +'</div>';
+    if(x.goodsName)h+='<div style="font-size:12px;color:var(--dm);margin-top:4px">'+esc(x.goodsName)+'</div>';
+    if(x.text)h+='<div style="font-size:13px;margin-top:6px;white-space:pre-wrap;line-height:1.5">'+esc(x.text)+'</div>';
+    if(x.replied)h+='<div style="font-size:12px;margin-top:6px;color:#2d7a4f">我們回過：'+esc(x.replied.text)+' <span style="color:var(--dm)">'+esc(x.replied.date||'')+'</span></div>';
+    if(x.pchomeStaff)h+='<div style="font-size:11px;color:var(--dm);margin-top:4px">PChome 窗口：'+esc(x.pchomeStaff)+'</div>';
+    if(x.kind==='refund')h+='<div style="font-size:12px;margin-top:4px">退 '+esc(x.qty||1)+' 件'+(x.ship&&x.ship.id?'｜退貨物流 '+esc(x.ship.vendor)+' '+esc(x.ship.id):'')+(x.diy?'｜廠商自取':'')+'<br><span style="color:var(--dm)">東西收回來檢查後，到 PChome 後台回驗貨結果（合格／不合格）</span></div>';
+    if(x.kind==='shipiderror'&&x.detail)h+='<div style="font-size:11px;color:var(--dm);margin-top:4px;font-family:var(--mono)">'+esc(JSON.stringify(x.detail).slice(0,200))+'</div>';
+    // 動作
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">';
+    if(x.kind==='ask')h+='<button class="btn btn-sm" onclick="ibAskDetail(\''+esc(x.key)+'\')">'+(ibOpen[x.key]&&ibOpen[x.key].msgs?'重抓對話':'看對話')+'</button>';
+    if(['ask','complaint','contact'].includes(x.kind))h+='<button class="btn btn-sm" onclick="ibToggleReply(\''+esc(x.key)+'\')">回覆</button>';
+    if(x.kind==='shipiderror')h+='<button class="btn btn-sm" onclick="ibShipIdManual(\''+esc(x.key)+'\')">申請人工處理</button>';
+    h+=x.handled?'<button class="btn btn-sm" onclick="ibHandled(\''+esc(x.key)+'\',true)">取消已處理</button>':'<button class="btn btn-sm btn-g" onclick="ibHandled(\''+esc(x.key)+'\')">標記已處理</button>';
+    h+='</div>';
+    // 對話
+    const st=ibOpen[x.key]||{};
+    if(st.loading)h+='<div style="font-size:12px;color:var(--dm);margin-top:6px">讀取中…</div>';
+    if(st.err)h+='<div style="font-size:12px;color:#b91c1c;margin-top:6px">'+esc(st.err)+'</div>';
+    if(st.msgs)h+='<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">'+st.msgs.slice().reverse().map(m=>{
+      if(m.type==='date'||m.type==='hint')return '<div style="text-align:center;font-size:11px;color:var(--dm)">'+esc(m.text)+'</div>';
+      const us=m.type==='us'||m.type==='usImg';const img=/Img$/.test(m.type);
+      return '<div style="align-self:'+(us?'flex-end':'flex-start')+';max-width:85%;background:'+(us?'#e8eef9':'#f3f4f6')+';border-radius:10px;padding:6px 10px;font-size:13px;white-space:pre-wrap">'+(img?'<a href="'+esc(m.text)+'" target="_blank">［圖片］</a>':esc(m.text))+'<div style="font-size:10px;color:var(--dm);text-align:right">'+(us?'我們 ':'客人 ')+esc(m.time||'')+'</div></div>'}).join('')+'</div>';
+    // 回覆框
+    if(st.reply){
+      const off=!(IB&&IB.replyEnabled);
+      h+='<div style="margin-top:8px">';
+      if(x.kind==='contact'&&x.options&&x.options.list.length)h+='<div style="font-size:12px;margin-bottom:4px"><b>'+esc(x.options.prompt||'請選擇')+'</b> '+x.options.list.map(o=>'<label style="margin-right:10px"><input type="radio" name="ibopt-'+esc(x.key)+'" value="'+esc(o.id)+'"> '+esc(o.text)+'</label>').join('')+'</div>';
+      h+='<textarea id="ibtxt-'+esc(x.key)+'" rows="3" style="width:100%;font-size:13px" placeholder="'+(x.kind==='ask'?'回覆客人（會直接傳到 MOMO 問問）':x.kind==='complaint'?'回覆客訴（PChome 客服會看到）':'回覆 PChome 聯絡單')+'">'+esc(st.draft||'')+'</textarea>'
+        +'<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button class="btn btn-sm btn-g" '+(off?'disabled title="回覆功能還沒開通（等老闆確認）"':'')+' onclick="ibSend(\''+esc(x.key)+'\')">送出</button>'
+        +(off?'<span style="font-size:11px;color:#b45309">回覆功能還沒開通，等老闆確認後才能從這裡送；現在請先到平台後台回。</span>':'<span style="font-size:11px;color:var(--dm)">送出前會再問一次</span>')+'</div></div>';
+    }
+    h+='</div>';
+    return h;
+  }
+
+  function ibRender(){
+    const el=document.getElementById('tab-inbox');if(!el)return;
+    if(!tok()){el.innerHTML='<div style="padding:20px">要先設定 API Token（列表頁同步 MOMO 時會問）。</div>';return}
+    if(!IB&&!ibBusy){ibLoad(false)}
+    const items=(IB&&IB.items)||[];
+    const cnt=k=>items.filter(x=>todo(x)&&(k==='todo'||x.kind===k)).length;
+    const F=[['todo','待處理',items.filter(todo).length],['ask','MOMO 問問',cnt('ask')],['complaint','PChome 客訴',cnt('complaint')],['contact','PChome 聯絡單',cnt('contact')],['refund','PChome 退貨',cnt('refund')],['shipiderror','單號錯誤',cnt('shipiderror')],['all','全部',items.length]];
+    let show=items.filter(x=>ibFilter==='all'?true:ibFilter==='todo'?todo(x):x.kind===ibFilter);
+    if(ibOrder)show=items.filter(x=>ord14(x.orderId)===ibOrder);
+    const keepScroll=window.scrollY;
+    el.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">'
+      +F.map(([k,t,n])=>'<button class="fbtn'+(ibFilter===k&&!ibOrder?' on':'')+'" onclick="ibSetFilter(\''+k+'\')">'+t+(k==='all'?' '+n:(n?' <b style="color:'+(ibFilter===k?'#fff':'#dc2626')+'">'+n+'</b>':''))+'</button>').join('')
+      +'<span style="flex:1"></span><button class="btn btn-sm" onclick="ibLoad(true)">'+(ibBusy?'更新中…':'立即更新')+'</button></div>'
+      +(ibOrder?'<div style="font-size:12px;margin-bottom:6px">只看訂單 <b>'+esc(ibOrder)+'</b> <button class="btn btn-sm" onclick="ibSetFilter(\'todo\')">看全部</button></div>':'')
+      +'<div style="font-size:11px;color:var(--dm);margin-bottom:8px">資料時間 '+esc(IB&&IB.at?new Date(IB.at).toLocaleString('zh-TW',{hour12:false}):'—')+(IB&&IB.cachedAgeSec?'（快取 '+IB.cachedAgeSec+' 秒前）':'')+'。系統每 10 分鐘自動檢查，有新的也會推 Discord。「標記已處理」只記在我們這邊，不會送到平台。</div>'
+      +((IB&&IB.errors&&IB.errors.length)?'<div style="font-size:11px;color:#b45309;margin-bottom:8px">部分來源讀取失敗：'+esc(IB.errors.join('；'))+'</div>':'')
+      +(IB&&IB.loadErr?'<div style="font-size:12px;color:#b91c1c;margin-bottom:8px">讀取失敗：'+esc(IB.loadErr)+'</div>':'')
+      +(show.length?show.map(card).join(''):'<div style="padding:30px;text-align:center;color:var(--dm)">'+(ibBusy?'讀取中…':'沒有要處理的')+'</div>');
+    window.scrollTo(0,keepScroll);
+  }
+  function ibRenderIfOpen(){const el=document.getElementById('tab-inbox');if(el&&!el.classList.contains('hidden'))ibRender()}
+  const find=k=>IB&&IB.items?IB.items.find(x=>x.key===k):null;
+  function saveDraft(k){const t=document.getElementById('ibtxt-'+k);if(t)(ibOpen[k]=ibOpen[k]||{}).draft=t.value}
+
+  window.ibRender=ibRender;window.ibLoad=ibLoad;
+  window.ibSetFilter=function(k){ibFilter=k;ibOrder='';ibRender()};
+  window.ibToggleReply=function(k){saveDraft(k);const s=ibOpen[k]=ibOpen[k]||{};s.reply=!s.reply;ibRender()};
+  window.ibAskDetail=async function(k){
+    const x=find(k);if(!x)return;saveDraft(k);const s=ibOpen[k]=ibOpen[k]||{};s.loading=true;s.err='';ibRender();
+    try{const r=await fetch(getMomoApi()+'/api/inbox/momo-ask/detail',{method:'POST',headers:hdr(),body:JSON.stringify({ref:x.ref})});const j=await r.json();
+      if(j.ok)s.msgs=j.msgs;else s.err='讀對話失敗：'+(j.error||r.status)+'（MOMO 每 20 秒只能查一次，等一下再按）'}catch(e){s.err=e.message}
+    s.loading=false;ibRender();
+  };
+  window.ibHandled=async function(k,undo){
+    const x=find(k);if(!x)return;
+    let note='';if(!undo){note=prompt('標記已處理（只記在撈單，不會送平台）\n備註怎麼處理的（可空白）：','');if(note===null)return}
+    try{const r=await fetch(getMomoApi()+'/api/inbox/handled',{method:'POST',headers:hdr(),body:JSON.stringify({key:k,note,undo:!!undo,who:currentUser||''})});const j=await r.json();
+      if(j.ok){x.handled=undo?null:{who:currentUser||'',note,at:new Date().toISOString()};ibBadge();ibRender();if(typeof logUserAction==='function')logUserAction(undo?'客服取消已處理':'客服標記已處理',(KIND[x.kind]||'')+' '+(x.orderId||''))}
+      else alert('沒存起來：'+(j.error||r.status))}catch(e){alert('沒存起來：'+e.message)}
+  };
+  window.ibSend=async function(k){
+    const x=find(k);if(!x)return;saveDraft(k);
+    const text=((ibOpen[k]||{}).draft||'').trim();
+    let optionIds=[];
+    if(x.kind==='contact'&&x.options&&x.options.list.length){const c=document.querySelector('input[name="ibopt-'+k+'"]:checked');if(!c){alert('要先選「'+(x.options.prompt||'選項')+'」');return}optionIds=[+c.value]}
+    if(!text&&x.kind!=='contact'){alert('回覆內容是空的');return}
+    if(!confirm('確定送出？這會直接傳到'+(x.kind==='ask'?'MOMO 給客人':'PChome')+'，送了收不回來。\n\n'+text))return;
+    try{const r=await fetch(getMomoApi()+'/api/inbox/reply',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:'YES',kind:x.kind,ref:x.ref,key:k,text,optionIds})});const j=await r.json();
+      if(j.ok){ibOpen[k]={};x.handled={who:currentUser||'',note:'已回覆',at:new Date().toISOString()};alert('已送出');ibRender();if(typeof logUserAction==='function')logUserAction('客服回覆',(KIND[x.kind]||'')+' '+(x.orderId||'')+'：'+text.slice(0,60))}
+      else alert('送出失敗：'+(j.error||JSON.stringify(j.detail||j.status)))}catch(e){alert('送出失敗：'+e.message)}
+  };
+  window.ibShipIdManual=async function(k){
+    const x=find(k);if(!x)return;
+    if(!confirm('跟 PChome 申請「單號錯誤人工處理」？\n訂單 '+x.orderId+'\n（如果是我們單號打錯，先到編輯視窗改成正確單號重壓，比較快）'))return;
+    try{const r=await fetch(getMomoApi()+'/api/inbox/reply',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:'YES',kind:'shipiderror',ref:x.ref,key:k})});const j=await r.json();
+      alert(j.ok?'已申請':'申請失敗：'+(j.error||JSON.stringify(j.detail||j.status)));if(j.ok){x.handled={who:currentUser||'',note:'已申請人工處理',at:new Date().toISOString()};ibRender()}}catch(e){alert('申請失敗：'+e.message)}
+  };
+  // 開頁 20 秒後抓一次，之後每 10 分鐘
+  setTimeout(()=>{ibBadge();ibLoad(false);setInterval(()=>ibLoad(false),10*60*1000)},20000);
+  ibBadge();ibRenderIfOpen();
 })();
 </script>
 </body>
