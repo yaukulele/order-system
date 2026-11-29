@@ -1440,6 +1440,28 @@ const authReady=firebase.auth().signInAnonymously().then(()=>true).catch(err=>{
   document.body.appendChild(b);
   return false;
 });
+/* 2026-11-29：所有讀取（once / on / get）都等匿名登入完成才送 —— 準備把 Firebase 規則改成 .read: auth != null。
+   原本開頁就讀 orders/users/momo_config 等，搶在登入完成前，規則一改就會讀不到。登入完成後直接呼叫，不延遲。 */
+(function(){
+  const Q=firebase.database&&firebase.database.Query&&firebase.database.Query.prototype;
+  if(!Q||Q.__authWrapped)return;
+  Q.__authWrapped=true;
+  let done=false; authReady.then(()=>{done=true});
+  const _once=Q.once,_on=Q.on,_off=Q.off,_get=Q.get;
+  const pending=[];
+  Q.once=function(){if(done)return _once.apply(this,arguments);const a=arguments,self=this;return authReady.then(()=>_once.apply(self,a))};
+  if(_get)Q.get=function(){if(done)return _get.apply(this,arguments);const a=arguments,self=this;return authReady.then(()=>_get.apply(self,a))};
+  Q.on=function(ev,cb){
+    if(done)return _on.apply(this,arguments);
+    const a=arguments,self=this,p={self,ev,cb,cancelled:false};pending.push(p);
+    authReady.then(()=>{const i=pending.indexOf(p);if(i>=0)pending.splice(i,1);if(!p.cancelled)_on.apply(self,a)});
+    return cb;
+  };
+  Q.off=function(ev,cb){
+    if(!done)for(const p of pending){if(p.self.isEqual&&p.self.isEqual(this)&&(!ev||p.ev===ev)&&(!cb||p.cb===cb))p.cancelled=true}
+    return _off.apply(this,arguments);
+  };
+})();
 // Storage SDK still lazy load — 只在按 📷 拍照才動態載入，省下首次開頁 ~100KB
 let _storageReadyPromise=null;
 function _loadFbScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=res;s.onerror=()=>rej(new Error('load failed: '+src));document.head.appendChild(s)})}
@@ -3096,7 +3118,9 @@ async function _dedupAgainstLive(cand,preLiveSet){
 async function _liveOrderNoSet(){
   try{
     const dbUrl=db.app.options.databaseURL;
-    const r=await fetch(`${dbUrl}/orders.json?shallow=false`,{cache:'no-store'});
+    await authReady;
+    const _u=firebase.auth().currentUser;const _tk=_u?await _u.getIdToken().catch(()=>''):'';
+    const r=await fetch(`${dbUrl}/orders.json?shallow=false${_tk?'&auth='+encodeURIComponent(_tk):''}`,{cache:'no-store'});
     if(!r.ok)return null;
     const val=await r.json();
     if(!val)return new Set();
