@@ -2743,6 +2743,9 @@ const SMS_VENDORS=['電吉他廠商','木吉他廠商','貝斯廠商','音箱廠
 const DEFAULT_SMS_BODY='感謝訂購！\n保固與安裝請在LINE搜尋電話:\n0958252108\n加後請主動傳送：購買平台及訂購人姓名，謝謝！';
 let _smsBody=null;
 db.ref('sms_config').once('value').then(s=>{const c=s.val();if(c&&typeof c.body==='string')_smsBody=c.body;if(c&&c.accountPoint!=null)_renderSmsBalance(c.accountPoint)}).catch(()=>{});
+// 玩音樂大德店（杰哥 2026-12-05）：邀客人加大德店官方 LINE @263oqmqy；固定內文，不套【廠商】共用內文
+const SMS_DADE='玩音樂大德店';
+const SMS_DADE_MSG='【玩音樂大德店】感謝您的支持！請在LINE搜尋ID：@263oqmqy 加入大德店官方帳號，課程、保養維修、活動都能直接問我們，謝謝！';
 function getSmsBody(){return (_smsBody!=null?_smsBody:DEFAULT_SMS_BODY)}
 function buildVendorMsg(vendor){return '【'+vendor+'】'+getSmsBody()}
 function _smsSegs(t){const len=(t||'').length;if(/[^\x00-\x7F]/.test(t||''))return len<=70?1:Math.ceil(len/67);return len<=160?1:Math.ceil(len/153)}
@@ -2777,6 +2780,7 @@ function openSmsMenu(oid,ev){
     return `<button type="button" class="btn status-menu-item${cur?' cur':''}" style="border-color:#c4b5fd;color:#7c3aed;font-weight:700" onclick="pickSmsVendor('${oid}','${v}',event)">${cur?'✓ ':''}${v}</button>`;
   }).join('')
   +'<div style="height:1px;background:var(--bd);margin:6px 4px"></div>'
+  +`<button type="button" class="btn status-menu-item${o.smsVendor===SMS_DADE?' cur':''}" style="border-color:#86efac;color:#15803d;font-weight:700" onclick="pickSmsDade('${oid}',event)">${o.smsVendor===SMS_DADE?'✓ ':''}玩音樂大德店</button>`
   +`<button type="button" class="btn status-menu-item${o.smsVendor==='自訂'?' cur':''}" style="border-color:#fbbf24;color:#b45309;font-weight:700" onclick="pickSmsCustom('${oid}',event)">${o.smsVendor==='自訂'?'✓ ':''}✏️ 自訂內容…</button>`;
   ov.style.display='block';menu.style.display='block';
   const mw=menu.offsetWidth||188,mh=menu.offsetHeight||360;
@@ -2789,6 +2793,7 @@ function openSmsMenu(oid,ev){
 }
 function closeSmsMenu(){const ov=document.getElementById('sms-menu-ov');if(ov)ov.style.display='none';const menu=document.getElementById('sms-menu');if(menu)menu.style.display='none';}
 function pickSmsVendor(oid,vendor,ev){ev&&ev.stopPropagation();closeSmsMenu();sendSmsVendor(oid,vendor);}
+function pickSmsDade(oid,ev){ev&&ev.stopPropagation();closeSmsMenu();sendSmsCore(oid,SMS_DADE,SMS_DADE_MSG);}
 function pickSmsCustom(oid,ev){ev&&ev.stopPropagation();closeSmsMenu();openSmsCustom(oid);}
 const _smsSending=new Set();
 function _smsNow(){const d=new Date();const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`}
