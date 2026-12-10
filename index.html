@@ -15103,6 +15103,10 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '   bar.textContent="已解開，正在開列印視窗…（沒跳出來就按 Ctrl/Cmd + P）";',
     '   document.getElementById("cleanpdf").style.display="";',
     '   document.getElementById("ksheet").style.display="inline-flex";',
+    /* 2026-12-10 店員 Mac 列印預覽「格式跑掉」：Safari 不吃 @page margin:0，A4 3x2 版面會被縮小、多吐一張白紙。
+       Safari 的超商單改成直接產生排好格子的 PDF（跟「印大榮貼紙格式」鈕同一支），PDF 照實體尺寸印不會跑版。 */
+    '   var SAF=/^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);',
+    '   if(KM&&SAF){say("Safari：直接開排好格子的 PDF，開好按 Cmd + P、縮放 100% 列印");setTimeout(kSheetPdf,300);return}',
     '   if(KM)kBuild();',
     '   setTimeout(function(){try{window.print()}catch(e){}},KM?700:400);',
     '  }).catch(function(e){bar.textContent="畫面產生失敗："+(e&&e.message||e)});',
