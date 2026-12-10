@@ -14993,12 +14993,24 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     ' function go(){var v=inp.value.trim();if(!v)return;pwbox.innerHTML="";say("解開標籤中…");render(v,true)}',
     ' btn.onclick=go;inp.onkeydown=function(e){if(e.key==="Enter")go()};}',
     /* 找出非白色的範圍、四周留 2mm 裁下來；整張都白（或讀不到像素）就原樣回傳 */
+    /* 2026-12-10 全家交貨便 PDF 整頁都有虛線裁切線 → 舊版把虛線也算進去，裁出一大塊、標籤只佔角落，排進格子縮到很小。
+       改成：切 4mm 小格，只有「夠密」的格子（文字/條碼）才算內容，細虛線/框線不夠密不算；
+       取墨最多的那一團（隔 8mm 內算同一團），外擴一格再加 2mm 邊。找不到就退回舊的全非白範圍。 */
     'function cropWhite(c, scale){',
     ' try{var W=c.width,H=c.height,d=c.getContext("2d").getImageData(0,0,W,H).data;',
     '  var x0=W,y0=H,x1=-1,y1=-1;',
+    '  var G=Math.max(8,Math.round(4/25.4*72*scale)),GW=Math.ceil(W/G),GH=Math.ceil(H/G),cnt=new Float32Array(GW*GH);',
     '  for(var y=0;y<H;y+=2){for(var x=0;x<W;x+=2){var i=(y*W+x)*4;',
-    '   if(d[i+3]>20&&(d[i]<235||d[i+1]<235||d[i+2]<235)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}}',
+    '   if(d[i+3]>20&&(d[i]<235||d[i+1]<235||d[i+2]<235)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;cnt[((y/G)|0)*GW+((x/G)|0)]++;}}}',
     '  if(x1<0)return c;',
+    '  var per=(G/2)*(G/2),on=new Uint8Array(GW*GH),k;for(k=0;k<GW*GH;k++)on[k]=cnt[k]/per>0.06?1:0;',
+    '  var lab=new Int32Array(GW*GH),best=null,bestInk=0,id=0,R=2;',
+    '  for(k=0;k<GW*GH;k++){if(!on[k]||lab[k])continue;id++;var st=[k],gx0=GW,gy0=GH,gx1=-1,gy1=-1,ink=0;lab[k]=id;',
+    '   while(st.length){var q=st.pop(),qx=q%GW,qy=(q/GW)|0;ink+=cnt[q];if(qx<gx0)gx0=qx;if(qx>gx1)gx1=qx;if(qy<gy0)gy0=qy;if(qy>gy1)gy1=qy;',
+    '    for(var dy=-R;dy<=R;dy++)for(var dx=-R;dx<=R;dx++){var nx=qx+dx,ny=qy+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;var nk=ny*GW+nx;if(on[nk]&&!lab[nk]){lab[nk]=id;st.push(nk)}}}',
+    '   if(ink>bestInk){bestInk=ink;best=[gx0,gy0,gx1,gy1]}}',
+    '  if(best){var bx0=Math.max(x0,(best[0]-1)*G),by0=Math.max(y0,(best[1]-1)*G),bx1=Math.min(x1,(best[2]+2)*G-1),by1=Math.min(y1,(best[3]+2)*G-1);',
+    '   if(bx1>bx0&&by1>by0){x0=bx0;y0=by0;x1=bx1;y1=by1}}',
     '  var pad=Math.round(2/25.4*72*scale);',
     '  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(W-1,x1+pad);y1=Math.min(H-1,y1+pad);',
     '  var o=document.createElement("canvas");o.width=x1-x0+1;o.height=y1-y0+1;',
