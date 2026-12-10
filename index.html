@@ -391,6 +391,10 @@ a.act{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .ct-badge{display:inline-block;font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;white-space:nowrap;vertical-align:middle}
 .ct-dated{color:#6d28d9;background:#f3e8ff;border:1px solid #c4b5fd}
 .ct-called{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}
+.cust-dup{color:#b91c1c;background:#fef2f2;border:1px solid #f87171}
+.cust-old{color:#166534;background:#f0fdf4;border:1px solid #86efac}
+.cust-twin{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}
+.cust-wrap .ct-badge{margin-left:4px}
 /* PChome 預購單 —— 預購出貨日（藍色：不是警示，是「那天前記得壓單」） */
 .ct-pre{color:#1657b5;background:#e8eef9;border:1px solid #9dbbe8}
 .ct-none{color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5}
@@ -4189,6 +4193,50 @@ function ctState(o){
 }
 // 「尚未電聯」= 還沒打給客戶排配送的 MOMO 單（special filter 用）
 function isCtNone(o){return ctState(o)==='none'}
+
+// 同一人重複下單／老顧客／同名不同人 標記（2026-12-10 店員：李嘉珮 12/9 下單退掉、12/10 又下一單，列表看不出來）
+// 同一人 = customerKey 相同（真電話 > 電話 > MOMO 遮號就用 姓名+地址前8字）
+// 重複下單：同一人前後 14 天內還有別筆（含已取消）→ 紅框，寫最近那筆的日期跟狀態
+// 老顧客：同一人更早有買過（沒取消的）→ 綠框寫第幾次
+// 同名：姓名一樣但電話/地址不同 → 灰框提醒「可能是別人，出貨對一下」
+let _custIdx=null,_custIdxSig='';
+function _custIndex(){
+  const sig=orders.length+'|'+(orders.length?orders[orders.length-1].id:'')+'|'+Math.floor(Date.now()/5000);
+  if(_custIdx&&_custIdxSig===sig)return _custIdx;
+  const byKey=new Map(),byName=new Map();
+  for(const x of orders){
+    if(!x||!x.id)continue;
+    const k=customerKey(x);(byKey.get(k)||byKey.set(k,[]).get(k)).push(x);
+    const n=(x.name||'').replace(/\s+/g,'');
+    if(n.length>=2&&!/^\(|無姓名/.test(n))(byName.get(n)||byName.set(n,[]).get(n)).push(x);
+  }
+  _custIdx={byKey,byName};_custIdxSig=sig;return _custIdx;
+}
+const _CUST_DEAD=['已取消','轉線下'];
+function _dayDiff(a,b){if(!a||!b)return 9999;return Math.abs((Date.parse(a.slice(0,10))-Date.parse(b.slice(0,10)))/864e5)}
+function custRepeatBadge(o){
+  if(!o||!o.name||_CT_DONE.includes(o.status))return '';
+  const idx=_custIndex();
+  const key=customerKey(o);
+  const same=(idx.byKey.get(key)||[]).filter(x=>x.id!==o.id);
+  const line=x=>fmtD(x.date)+' '+(x.status||'')+' '+String(x.product||'').slice(0,24);
+  let out='';
+  const near=same.filter(x=>_dayDiff(x.date,o.date)<=14).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  if(near.length){
+    const f=near[0];
+    out+=`<span class="ct-badge cust-dup" title="${esc('同一位客人 14 天內還有 '+near.length+' 筆：\n'+near.map(line).join('\n')+'\n出貨前確認是不是重複、要不要合併')}">重複下單 ${esc(fmtD(f.date))} ${esc(f.status||'')}</span>`;
+  }
+  const older=same.filter(x=>!_CUST_DEAD.includes(x.status)&&String(x.date||'')<String(o.date||'')&&_dayDiff(x.date,o.date)>14);
+  if(older.length){
+    out+=`<span class="ct-badge cust-old" title="${esc('以前買過 '+older.length+' 次：\n'+older.slice(-8).map(line).join('\n'))}">老顧客 第${older.length+1}次</span>`;
+  }
+  const n=(o.name||'').replace(/\s+/g,'');
+  const twins=(idx.byName.get(n)||[]).filter(x=>x.id!==o.id&&customerKey(x)!==key);
+  if(twins.length){
+    out+=`<span class="ct-badge cust-twin" title="${esc('有 '+twins.length+' 筆同名但電話/地址不同，可能是別人：\n'+twins.slice(-8).map(x=>line(x)+' '+(bestPhone(x)||'')).join('\n'))}">同名 ${twins.length}</span>`;
+  }
+  return out;
+}
 // opts.skipNote=true → 桌面版用不到 noteShort，可省下 cleanNote 開銷（長備註訂單明顯）
 function prepareOrderRow(o,opts){
   const ps=splitProductSpecs(o);
@@ -4229,7 +4277,8 @@ function prepareOrderRow(o,opts){
   // MOMO 平台實際狀態（唯讀同步來的）＋ 跟本機狀態對不上的標記
   const momoBadge=platformLiveBadge(o)+momoFlagBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o)+(window.inboxOrderBadge?window.inboxOrderBadge(o):'');
   const momoDiff=platformDiffBadge(o);
-  return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,momoBadge,momoDiff};
+  const custBadge=custRepeatBadge(o);
+  return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,custBadge,momoBadge,momoDiff};
 }
 // 從地址抽「縣市 + 區」簡化字串 — 第一頁就能看出大概在哪
 // 「桃園市八德區介壽路二段455巷20號」→「桃園八德」
@@ -5683,7 +5732,7 @@ const checked=selectedIds.has(o.id);
 // 規格併入品名 cell — 用小 pill 顯示，省一整欄寬度給操作欄
 // 規格放最前面 — 之前放品名後面，品名太長會被 truncate 切掉，看不到規格要點編輯。
 const prodSpecCombined=`<span style="display:flex;align-items:center;min-width:0">${r.ps.specs?`<span class="spec-pill" title="${esc(r.ps.specs)}" style="margin-right:6px;flex-shrink:0">${esc(r.ps.specs)}</span>`:''}<span style="overflow:hidden;text-overflow:ellipsis;min-width:0">${escWithHL(r.ps.name)}</span>${stockBadge(o)}</span>`;
-h+=`<tr${r.scmActive?' class="row-scm"':''}><td class="batch-cell"><input type="checkbox" data-oid="${o.id}" ${checked?'checked':''} onclick="toggleRowSelected('${o.id}')"></td><td class="mono" style="width:56px">${fmtD(o.date)}${r.newBadge?' '+r.newBadge:''}</td><td style="width:44px;text-align:center">${platformPill(o.platform)}${r.addrBadge?' '+r.addrBadge:''}</td><td class="prod-cell" onclick="openEdit('${oid}')" style="cursor:pointer" title="點擊編輯：${esc(o.product)}">${prodSpecCombined}</td><td class="tab-list-mobile-hide qty-cell"><input type="text" inputmode="numeric" value="${r.qty}" oninput="this.value=cn(this.value);setQty('${oid}',this.value)" class="fee-input qty-input" style="width:34px${r.qty>1?';border-color:var(--mo);background:var(--mo-bg);color:var(--mo);font-weight:800':''}"></td><td class="name-cell" title="${r.ph?'電話 '+esc(r.ph):''}${o.address?'\n地址 '+esc(o.address):''}${r.noteShort?'\n備註 '+esc(r.noteShort):''}"><span style="white-space:normal">${o.name?`<span style="cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:2px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 鎖定看「${esc(o.name)}」的所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.region?`<span style="font-size:9px;color:#1657b5;background:#e8eef9;border-radius:3px;padding:1px 5px;margin-left:5px;font-weight:700;white-space:nowrap;display:inline-block" title="${esc(o.address||'')}">${esc(r.region)}</span>`:''}${r.remoteBadge?`<span style="margin-left:4px">${r.remoteBadge}</span>`:''}${r.scmBadge?`<span style="margin-left:4px">${r.scmBadge}</span>`:''}</span>${r.ph?`<div style="font-size:9px;color:var(--dm);font-family:var(--mono);margin-top:1px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${phoneTel(r.ph)}</div>`:''}${r.noteShort?`<div style="font-size:9px;color:#b45309;background:#fef9ec;border-radius:3px;padding:2px 5px;margin-top:2px;max-width:190px;white-space:normal;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" title="${esc(r.noteShort)}">${escWithHL(r.noteShort)}</div>`:''}</td><td class="tab-list-mobile-hide acc-cell">${ib}</td><td class="tab-list-mobile-hide acc-cell">${ab}</td><td class="total-cell" id="tot-${oid}" style="width:78px">${$(totN(o))}${r.trackInfo}</td><td style="width:96px;white-space:nowrap"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o,true)}${(r.momoBadge||r.momoDiff)?`<div style="margin-top:3px;display:flex;flex-direction:column;gap:2px;align-items:flex-start">${r.momoBadge}${r.momoDiff}</div>`:''}</td><td class="act-cell"><div class="act-wrap">${a.addrAck}${a.ship}${a.shipDone}${a.amtPaidBtn}${a.instPaid}${a.addonPaid}${a.prodLink}${a.fillLabel}${a.sms}${a.edit}${a.copy}${a.reship}${a.cam}${a.del}</div></td></tr>`});
+h+=`<tr${r.scmActive?' class="row-scm"':''}><td class="batch-cell"><input type="checkbox" data-oid="${o.id}" ${checked?'checked':''} onclick="toggleRowSelected('${o.id}')"></td><td class="mono" style="width:56px">${fmtD(o.date)}${r.newBadge?' '+r.newBadge:''}</td><td style="width:44px;text-align:center">${platformPill(o.platform)}${r.addrBadge?' '+r.addrBadge:''}</td><td class="prod-cell" onclick="openEdit('${oid}')" style="cursor:pointer" title="點擊編輯：${esc(o.product)}">${prodSpecCombined}</td><td class="tab-list-mobile-hide qty-cell"><input type="text" inputmode="numeric" value="${r.qty}" oninput="this.value=cn(this.value);setQty('${oid}',this.value)" class="fee-input qty-input" style="width:34px${r.qty>1?';border-color:var(--mo);background:var(--mo-bg);color:var(--mo);font-weight:800':''}"></td><td class="name-cell" title="${r.ph?'電話 '+esc(r.ph):''}${o.address?'\n地址 '+esc(o.address):''}${r.noteShort?'\n備註 '+esc(r.noteShort):''}"><span style="white-space:normal">${o.name?`<span style="cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:2px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 鎖定看「${esc(o.name)}」的所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.region?`<span style="font-size:9px;color:#1657b5;background:#e8eef9;border-radius:3px;padding:1px 5px;margin-left:5px;font-weight:700;white-space:nowrap;display:inline-block" title="${esc(o.address||'')}">${esc(r.region)}</span>`:''}${r.remoteBadge?`<span style="margin-left:4px">${r.remoteBadge}</span>`:''}${r.scmBadge?`<span style="margin-left:4px">${r.scmBadge}</span>`:''}${r.custBadge?`<span class="cust-wrap">${r.custBadge}</span>`:''}</span>${r.ph?`<div style="font-size:9px;color:var(--dm);font-family:var(--mono);margin-top:1px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${phoneTel(r.ph)}</div>`:''}${r.noteShort?`<div style="font-size:9px;color:#b45309;background:#fef9ec;border-radius:3px;padding:2px 5px;margin-top:2px;max-width:190px;white-space:normal;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" title="${esc(r.noteShort)}">${escWithHL(r.noteShort)}</div>`:''}</td><td class="tab-list-mobile-hide acc-cell">${ib}</td><td class="tab-list-mobile-hide acc-cell">${ab}</td><td class="total-cell" id="tot-${oid}" style="width:78px">${$(totN(o))}${r.trackInfo}</td><td style="width:96px;white-space:nowrap"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o,true)}${(r.momoBadge||r.momoDiff)?`<div style="margin-top:3px;display:flex;flex-direction:column;gap:2px;align-items:flex-start">${r.momoBadge}${r.momoDiff}</div>`:''}</td><td class="act-cell"><div class="act-wrap">${a.addrAck}${a.ship}${a.shipDone}${a.amtPaidBtn}${a.instPaid}${a.addonPaid}${a.prodLink}${a.fillLabel}${a.sms}${a.edit}${a.copy}${a.reship}${a.cam}${a.del}</div></td></tr>`});
 h+='</tbody></table></div>';if(dtrunc)h+=`<div style="text-align:center;padding:12px 8px"><button class="btn" onclick="_deskExpand=true;renderList()">顯示全部 ${fl.length} 筆（目前先顯示前 ${DLIMIT} 筆，避免大量訂單卡頓）</button></div>`;h+='</div>';
 // 水平捲動位置沿用上一次 render — 視窗不夠寬要滑到右邊看操作鈕時，按一下鈕就整個彈回最左邊（姓名/尚未電聯 那排跟著跳掉）很難用
 const _prevSL=document.querySelector('#list-area .tbl-scroll')?.scrollLeft||0;
@@ -5718,7 +5767,7 @@ h+=`<div class="ord-card${r.scmActive?' row-scm':''}" data-oid="${oid}">
 <div class="ord-card-h">
 <input type="checkbox" data-oid="${oid}" ${checked?'checked':''} onclick="toggleRowSelected('${oid}')" style="width:18px;height:18px;cursor:pointer">
 <span class="ord-date">${fmtD(o.date)}</span>
-${platformPill(o.platform)}${r.addrBadge}${r.newBadge}${r.scmBadge}
+${platformPill(o.platform)}${r.addrBadge}${r.newBadge}${r.scmBadge}${r.custBadge}
 <span class="ord-total">${$(tot(o))}</span>
 </div>
 <div class="ord-card-name">${o.name?`<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:3px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 鎖定看「${esc(o.name)}」的所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.region?`<span style="font-size:10px;color:#1657b5;background:#e8eef9;border-radius:4px;padding:2px 7px;font-weight:700;margin-left:6px;vertical-align:middle" title="${esc(o.address||'')}">${esc(r.region)}</span>`:''}${r.remoteBadge?`<span style="margin-left:4px;vertical-align:middle">${r.remoteBadge}</span>`:''}${r.qty>1?` <span class="qty-pill large">× ${r.qty}</span>`:''}${copyBtn(o.name,'姓名')}</div>
@@ -9519,7 +9568,7 @@ function _regionCard(o){
   const instPill=isServiceActive(o)?`<span class="qty-pill" style="color:${isSelfDeliver(o)?'#be185d':'var(--blu)'};border-color:${isSelfDeliver(o)?'#f9a8d4':'var(--blu)'};cursor:pointer" onclick="event.stopPropagation();openEdit('${oid}')" title="${r.installInfo?esc(r.installInfo):'未排日期 — 點擊編輯'}">${isSelfDeliver(o)?'自己配':'安裝'+(o.installFee?' +$'+o.installFee:'')}${r.installInfo?' '+esc(r.installInfo):''}</span>`:'';
   const addonPill=o.addon==='是'?`<span class="qty-pill" style="color:var(--mo);border-color:var(--mo);cursor:pointer" onclick="event.stopPropagation();openEdit('${oid}')" title="${r.addonInfo?esc(r.addonInfo):''} — 點擊編輯">加購${o.addonFee?' +$'+o.addonFee:''}${r.addonInfo?' '+esc(r.addonInfo):''}</span>`:'';
   return `<div class="ord-card${r.scmActive?' row-scm':''}" data-oid="${oid}">
-<div class="ord-card-h"><input type="checkbox" class="rt-cb" data-oid="${oid}" ${rtHas(oid)?'checked':''} onclick="event.stopPropagation()" onchange="rtToggle('${oid}',this.checked)" title="打勾→加進上面的配送路線"><span class="ord-date">${fmtD(o.date)}</span>${platformPill(o.platform)}${r.remoteBadge||''}${r.scmBadge||''}<span class="ord-total">${$(tot(o))}</span></div>
+<div class="ord-card-h"><input type="checkbox" class="rt-cb" data-oid="${oid}" ${rtHas(oid)?'checked':''} onclick="event.stopPropagation()" onchange="rtToggle('${oid}',this.checked)" title="打勾→加進上面的配送路線"><span class="ord-date">${fmtD(o.date)}</span>${platformPill(o.platform)}${r.remoteBadge||''}${r.scmBadge||''}${r.custBadge||''}<span class="ord-total">${$(tot(o))}</span></div>
 <div class="ord-card-name">${o.name?`<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:3px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 看「${esc(o.name)}」所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.remoteBadge?'':''}</div>
 <div class="ord-card-prod" onclick="openEdit('${oid}')" style="cursor:pointer">${r.ps.specs?`<span class="spec-pill" style="margin-right:6px">${esc(r.ps.specs)}</span>`:''}${escWithHL(r.ps.name||o.product||'')}${stockBadge(o)}</div>
 <div class="ord-card-meta"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" style="min-height:30px" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o)}${r.momoBadge||''}${r.momoDiff||''}${instPill}${addonPill}</div>
