@@ -15010,7 +15010,7 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '  var scan=function(horiz){var L=horiz?SH:SW,LEN=horiz?SW:SH,minRun=LEN*0.4;',
     '   for(var r=0;r<L;r++){var st=-1,last=-9,thin=0,tot=0;',
     '    for(var t=0;t<=LEN;t++){var on1=t<LEN&&(horiz?mk(t,r):mk(r,t));',
-    '     if(on1){if(st<0||t-last>6){if(st>=0&&last-st>=minRun&&thin>=tot*0.7)kill.push([horiz,r,st,last]);st=t;thin=0;tot=0}last=t;tot++;',
+    '     if(on1){if(st<0||t-last>10){if(st>=0&&last-st>=minRun&&thin>=tot*0.7)kill.push([horiz,r,st,last]);st=t;thin=0;tot=0}last=t;tot++;',
     '      var nb=horiz?(mk(t,r-6)||mk(t,r+6)):(mk(r-6,t)||mk(r+6,t));if(!nb)thin++;}',
     '     else if(t===LEN&&st>=0&&last-st>=minRun&&thin>=tot*0.7)kill.push([horiz,r,st,last]);}}};',
     '  scan(true);scan(false);',
@@ -15149,7 +15149,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     /* 2026-12-10 店員 Mac 列印預覽「格式跑掉」：Safari 不吃 @page margin:0，A4 3x2 版面會被縮小、多吐一張白紙。
        Safari 的超商單改成直接產生排好格子的 PDF（跟「印大榮貼紙格式」鈕同一支），PDF 照實體尺寸印不會跑版。 */
     '   var SAF=/^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);',
-    '   if(KM&&SAF){say("Safari：直接開排好格子的 PDF，開好按 Cmd + P、縮放 100% 列印");setTimeout(kSheetPdf,300);return}',
+    /* 同日店員：「我要能選第幾格」→ Safari 不自動開 PDF，先停在這裡讓人點格子，再按「印大榮貼紙格式」 */
+    '   if(KM&&SAF){say("Safari：先點上面要印在第幾格（綠色＝要印），再按咖啡色「印大榮貼紙格式」，開出 PDF 後 Cmd + P、縮放 100% 列印");var kb=document.getElementById("kprint");kb.style.outline="3px solid #f59e0b";kb.style.fontWeight="800";return}',
     '   if(KM)kBuild();',
     '   setTimeout(function(){try{window.print()}catch(e){}},KM?700:400);',
     '  }).catch(function(e){bar.textContent="畫面產生失敗："+(e&&e.message||e)});',
