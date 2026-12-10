@@ -15082,7 +15082,7 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '  var n=cells.shift();used.push(n);',
     '  var col=n<=3?0:1,row=(n-1)%3,x0=col*CW,y0=row*CH;',
     '  var w=parseFloat(c.style.getPropertyValue("--pw")),h=parseFloat(c.style.getPropertyValue("--ph"));',
-    '  var aw=CW-2*PAD,ah=CH-2*PAD-KFOOT,s1=Math.min(1,aw/w,ah/h),s2=Math.min(1,aw/h,ah/w),rot=!KUP&&s2>s1+0.02,s=rot?s2:s1;minScale=Math.min(minScale,s);',
+    '  var aw=CW-2*KSIDE,ah=CH-2*PAD-KFOOT,s1=Math.min(1,aw/w,ah/h),s2=Math.min(1,aw/h,ah/w),rot=!KUP&&s2>s1+0.02,s=rot?s2:s1;minScale=Math.min(minScale,s);',
     '  var src=c;if(rot){src=document.createElement("canvas");src.width=c.height;src.height=c.width;var g=src.getContext("2d");g.translate(src.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0)}',
     '  var dw=(rot?h:w)*s,dh=(rot?w:h)*s,im=new Image();im.src=src.toDataURL("image/png");',
     '  im.style.left=(x0+(CW-dw)/2).toFixed(2)+"mm";im.style.top=(y0+(CH-KFOOT-dh)/2).toFixed(2)+"mm";im.style.width=dw.toFixed(2)+"mm";im.style.height=dh.toFixed(2)+"mm";',
@@ -15105,7 +15105,7 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '   var n=cells.shift();used++;',
     '   var col=n<=3?0:1,row=(n-1)%3,x0=col*CW,y0=row*CH;',
     '   var w=parseFloat(c.style.getPropertyValue("--pw")),h=parseFloat(c.style.getPropertyValue("--ph"));',
-    '   var aw=CW-2*PAD,ah=CH-2*PAD-KFOOT,s1=Math.min(1,aw/w,ah/h),s2=Math.min(1,aw/h,ah/w),rot=!KUP&&s2>s1+0.02,s=rot?s2:s1;minScale=Math.min(minScale,s);',
+    '   var aw=CW-2*KSIDE,ah=CH-2*PAD-KFOOT,s1=Math.min(1,aw/w,ah/h),s2=Math.min(1,aw/h,ah/w),rot=!KUP&&s2>s1+0.02,s=rot?s2:s1;minScale=Math.min(minScale,s);',
     '   var src=c;if(rot){src=document.createElement("canvas");src.width=c.height;src.height=c.width;var g=src.getContext("2d");g.translate(src.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0)}',
     '   var dw=(rot?h:w)*s,dh=(rot?w:h)*s;',
     '   doc.addImage(src.toDataURL("image/png"),"PNG",x0+(CW-dw)/2,y0+(CH-KFOOT-dh)/2,dw,dh);',
@@ -15117,6 +15117,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     /* 2026-12-10 店員「可以直的嗎」：預設直的放進格子（不轉向，縮多一點），按鈕可切成橫的（轉 90 度、放比較大）。記在主頁 localStorage */
     /* 杰哥 2026-12-10：大榮貼紙每格最下面印著橘色網址/客服電話/KERRY logo（約底下 1.3cm），標籤不能蓋到 → 底部保留不排 */
     'var KFOOT=13;',
+    /* 同日店員「印橫的剛好切掉」：橫的標籤寬到 99mm，A4 最左/最右那格貼近紙邊，印表機印不到的邊界（約 3~5mm）把它切掉 → 左右各留 7mm */
+    'var KSIDE=7;',
     'var KUP=true;try{KUP=localStorage.getItem("kLabelUpright")!=="0"}catch(e){}',
     'function kDirPaint(){var b=document.getElementById("kdir");b.textContent="方向："+(KUP?"直的":"橫的")+"（點一下切換）"}',
     'document.getElementById("kdir").onclick=function(){KUP=!KUP;try{localStorage.setItem("kLabelUpright",KUP?"1":"0")}catch(e){}kDirPaint();if(KM)kBuild()};kDirPaint();',
