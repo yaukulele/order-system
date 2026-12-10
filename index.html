@@ -2256,6 +2256,7 @@ function _finishLogin(u,role){
   localStorage.setItem('orderSysUser',u);
   localStorage.setItem('orderSysRole',currentRole);
   try{localStorage.setItem('orderSysLoginDay',localDateISO())}catch(_){}
+  try{window.LOGOUT_ALL&&LOGOUT_ALL.markLogin()}catch(_){}
   _mnPrompted=false;
   try{_idleLast=Date.now();_idleClose();}catch(_){}  // 換人登入 → 閒置計時重新起算
   // logUserAction fire-and-forget — 不要 await 卡住 UI（之前要等 Firebase 寫完 activityLog 才關 modal）
@@ -2345,6 +2346,46 @@ function _doForceLogout(reason){
   const mo=document.getElementById('modal-overlay');if(mo&&!mo.classList.contains('hidden')){mo.classList.add('hidden');document.body.style.overflow=''}
   if(typeof showLoginModal==='function')showLoginModal();
 }
+/* ── 下班一鍵登出（2026-12-10 杰哥）：撈單、庫存、POS、課務共用 Firebase 節點 logoutAll/{名字}。
+   只對勾了「這台是店內電腦」的裝置生效（localStorage ya_store_pc=1；撈單跟庫存同網域，勾一次兩邊都算）。
+   誰打下班卡（或按「全部系統登出」）就寫一筆 at=伺服器時間；每個系統看到 at 比自己這台的登入時間晚，就把那個人登出。
+   別人的帳號不受影響。登入時間用伺服器時間記（.info/serverTimeOffset），避免電腦時鐘不準誤判。 ── */
+window.LOGOUT_ALL=(function(){
+  const KEY='orderSysLoginAt';let off=0,who=null,ref=null;
+  try{db.ref('.info/serverTimeOffset').on('value',s=>{off=s.val()||0})}catch(_){}
+  function markLogin(){try{localStorage.setItem(KEY,String(Date.now()+off))}catch(_){}}
+  async function fire(src){
+    const u=currentUser;if(!u)return false;
+    await authReady;
+    await db.ref('logoutAll/'+u).set({at:firebase.database.ServerValue.TIMESTAMP,src:src||'撈單',by:u});
+    return true;
+  }
+  function watch(){
+    const u=currentUser;if(u===who)return;
+    if(ref){try{ref.off()}catch(_){}ref=null}
+    who=u;if(!u)return;
+    // 舊的登入沒有記時間 → 從現在開始算，不會因為以前的下班紀錄被踢
+    if(!localStorage.getItem(KEY))markLogin();
+    authReady.then(()=>{
+      if(who!==u)return;
+      ref=db.ref('logoutAll/'+u);
+      ref.on('value',s=>{const v=s.val();if(!v||!v.at||currentUser!==u)return;
+        const la=+localStorage.getItem(KEY)||0;
+        // 杰哥 12/10：只登出店內電腦（手機、家裡電腦不動）
+        if(localStorage.getItem('ya_store_pc')!=='1')return;
+        if(v.at>la){localStorage.removeItem(KEY);_doForceLogout('全部系統登出（'+(v.src||'')+'）');try{showToast('已登出：'+u+' '+(v.src&&v.src.indexOf('下班')>=0?'下班打卡了':'按了全部系統登出'))}catch(_){}}
+      },()=>{});
+    });
+  }
+  setInterval(watch,1500);
+  return {markLogin,fire};
+})();
+function setStorePc(on){try{if(on)localStorage.setItem('ya_store_pc','1');else localStorage.removeItem('ya_store_pc')}catch(_){}showToast(on?'這台設為店內電腦：下班打卡會自動登出':'這台不是店內電腦了：下班打卡不會登出')}
+async function logoutAllSystems(){
+  if(!currentUser)return;
+  if(!confirm('把「'+currentUser+'」在店內電腦上的撈單、庫存、POS、課務全部登出？\n（只登出有勾「店內電腦」的電腦，手機和家裡電腦不受影響）'))return;
+  try{await LOGOUT_ALL.fire('全部系統登出')}catch(e){showToast('登出訊號沒送出去：'+e.message);return}
+}
 function _mnLogout(manual){
   _mnClose();
   _doForceLogout(manual?'午夜提示手動登出':'午夜無回應自動登出');
@@ -2414,7 +2455,10 @@ function renderAccount(){
     '<div style="margin-bottom:6px">使用者：<strong>'+esc(currentUser)+'</strong></div>'+
     '<div style="margin-bottom:10px">角色：'+(currentRole==='admin'?'<span class="tag" style="background:var(--mo-bg);color:var(--mo)">🛡️ 管理員</span>':'<span class="tag">一般使用者</span>')+'</div>'+
     '<button class="btn btn-g" onclick="changeOwnPassword()">🔐 修改我的密碼</button> '+
-    '<button class="btn" onclick="doLogout()" style="border-color:var(--pc);color:var(--pc)">🚪 登出</button>'+
+    '<button class="btn" onclick="doLogout()" style="border-color:var(--pc);color:var(--pc)">🚪 登出</button> '+
+    '<button class="btn" onclick="logoutAllSystems()" style="border-color:var(--pc);background:var(--pc);color:#fff">登出店內電腦</button>'+
+    '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;cursor:pointer"><input type="checkbox" '+(localStorage.getItem('ya_store_pc')==='1'?'checked':'')+' onchange="setStorePc(this.checked)" style="width:18px;height:18px">這台是店內電腦</label>'+
+    '<div style="font-size:11px;color:var(--dm);margin-top:4px;line-height:1.6">勾了之後，有人打下班卡，這台電腦上他的撈單、庫存會自動登出（POS、課務在各自系統再勾一次）。手機、家裡電腦不要勾。</div>'+
     '</div></div>';
   // 倉庫地址（Google Maps 路線起點） — 所有人看得到，admin 才能改
   html+='<div class="card"><div class="card-h"><h3>倉庫地址</h3>'+(isAdmin()?'<button class="btn" onclick="setWarehouseAddress()">修改</button>':'')+'</div><div class="card-b"><div style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--mono);color:var(--tx);font-weight:700">'+esc(warehouseAddress||'(未設定)')+'</span></div><div style="font-size:11px;color:var(--dm);margin-top:6px">這個地址是「規劃路線」功能的起點（從倉庫出發到客戶家）。'+(isAdmin()?'':'只有管理員可以修改。')+'</div></div></div>';
@@ -12436,7 +12480,9 @@ async function doPunch(type){
     if(type==='in'){
       toast('上班打卡完成');
     }else{
-      setTimeout(askLogout, 400);
+      // 2026-12-10 杰哥：打下班卡＝撈單、庫存、POS、課務全部登出（原本只問要不要登出撈單）
+      toast(localStorage.getItem('ya_store_pc')==='1'?'下班打卡完成，店內電腦登出中…':'下班打卡完成，店內電腦上的帳號會自動登出');
+      try{ await window.LOGOUT_ALL.fire('下班打卡') }catch(e){ setTimeout(askLogout, 400) }
     }
   }catch(e){ toast('打卡失敗：'+e.message) }
 }
