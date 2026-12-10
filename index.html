@@ -15066,7 +15066,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
        超商標籤原本是 10x14cm，放進一格要縮（會自動轉 90 度挑放得最大的方向），印完先掃一下條碼。
        選的格子用完了才換新的一張從第 1 格接著印；跟大榮共用「今天這張貼紙剩哪幾格」的記憶。 */
     'var KSEL=[1,2,3,4,5,6];',
-    'try{var _o=window.opener;if(_o&&_o.kSlotDefault)KSEL=_o.kSlotDefault().slice()}catch(e){}',
+    /* 同日店員：「第幾格預設白的吧 我直接點要哪一格印」→ 超商標籤視窗一打開格子全部不選，自己點 */
+    'KSEL=[];',
     'function kPaint(){var box=document.getElementById("kcells");box.innerHTML="";for(var n=1;n<=6;n++){(function(n){var b=document.createElement("button");var on=KSEL.indexOf(n)>=0;b.textContent=n+(on?" 印":"");b.style.cssText="padding:0;font-size:11px;border-radius:4px;"+(on?"background:#16a34a;color:#fff;border:1px solid #15803d":"background:#fff;color:#9ca3af;border:1px dashed #d1d5db");b.onclick=function(){var i=KSEL.indexOf(n);if(i>=0)KSEL.splice(i,1);else KSEL.push(n);KSEL.sort();kPaint();if(KM)kBuild()};box.appendChild(b)})(n)}}',
     'var KM=' + JSON.stringify(!!kerryMode) + ', KFREE=null;',
     /* 把標籤排進大榮 A4 3x2 的格子（跟 kSheetPdf 同一套算法），放在只有列印才看得到的 #kp */
@@ -15159,8 +15160,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '   var SAF=/^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);',
     /* 同日店員：「我要能選第幾格」→ Safari 不自動開 PDF，先停在這裡讓人點格子，再按「印大榮貼紙格式」 */
     '   if(KM&&SAF){say("Safari：先點上面要印在第幾格（綠色＝要印），再按咖啡色「印大榮貼紙格式」，開出 PDF 後 Cmd + P、縮放 100% 列印");var kb=document.getElementById("kprint");kb.style.outline="3px solid #f59e0b";kb.style.fontWeight="800";return}',
-    '   if(KM)kBuild();',
-    '   setTimeout(function(){try{window.print()}catch(e){}},KM?700:400);',
+    '   if(KM){say("先點上面要印在第幾格（綠色＝要印），點好按 Ctrl/Cmd + P 列印");return}',
+    '   setTimeout(function(){try{window.print()}catch(e){}},400);',
     '  }).catch(function(e){bar.textContent="畫面產生失敗："+(e&&e.message||e)});',
     ' }).catch(function(e){',
     '  if(e&&(e.name==="PasswordException"||/password/i.test(e.message||""))){',
