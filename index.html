@@ -6399,9 +6399,11 @@ function openLinePay(oid){
   const aF=v('e-addonf',Number(o.addonFee)||0),aP=v('e-addonpaid',Number(o.addonPaidAmount)||0);
   const itemsEl=document.getElementById('e-addonitems');const aItems=(itemsEl?itemsEl.value:o.addonItems)||'';
   const ni=Math.max(0,iF-iP),na=Math.max(0,aF-aP),tot=ni+na;
+  // 杰哥 12/12：不安裝＝寄送 → 一定要先轉帳，不能寫現場付
+  const isInst=o.install==='是'||iF>0;
   const parts=[ni?'安裝費 $'+ni.toLocaleString():'',na?'加購'+(aItems?'（'+aItems+'）':'')+' $'+na.toLocaleString():''].filter(Boolean);
   const first=String(o.name||'').trim();
-  const txt=(first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。'+(parts.length?parts.join('、')+(parts.length>1?'，合計 $'+tot.toLocaleString():'')+'，':'')+'麻煩轉帳到下面的帳戶，轉好回覆末五碼或轉帳截圖就可以。\n也可以當天現場付給技師，不過有些技師不經手現金，還是會麻煩您先轉帳，謝謝！';
+  const txt=(first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。'+(parts.length?parts.join('、')+(parts.length>1?'，合計 $'+tot.toLocaleString():'')+'，':'')+'麻煩轉帳到下面的帳戶，轉好回覆末五碼或轉帳截圖就可以。\n'+(isInst?'也可以當天現場付給技師，不過有些技師不經手現金，還是會麻煩您先轉帳，謝謝！':'因為這筆是寄送的，要麻煩您先轉帳，我們確認收到款項後會跟商品一起寄出，謝謝！');
   const L=_lineLinked[ln]||{};
   _addonOverlay(`<h3 style="margin:0 0 4px">LINE 傳轉帳資訊</h3><div style="font-size:11px;color:var(--dm);margin-bottom:10px">傳給：${esc(L.lineName||'-')}（${L.acct==='dade'?'大德店':'電商客服'}）。訊息最後會自動附上匯款帳號和金額（官網收款設定那組）。</div>
 <label style="font-size:11px;font-weight:700;color:var(--dm)">金額（自動算：還沒收的安裝費＋加購費，可改）</label><input id="lp-amt" inputmode="numeric" value="${tot||''}" oninput="this.value=cn(this.value)" style="width:100%;box-sizing:border-box;padding:8px;font-size:15px;font-weight:700;margin-bottom:8px">
