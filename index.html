@@ -6352,7 +6352,7 @@ function eaQuickHTML(o){
 <div style="font-size:10px;font-weight:700;color:var(--dm);margin:4px 0 3px;display:flex;justify-content:space-between"><span>品項（點了加進內容＋金額）</span><a href="javascript:void(0)" onclick="openAddonCatalog()" style="color:#1657b5;font-weight:700">品項設定</a></div><div>${items}</div>
 </div>`;
 }
-function eaLineBtnHTML(o){const linked=!!lineBadge(o);return `<div style="margin-top:8px"><button type="button" class="btn" ${linked?'':'disabled'} onclick="openLineAddon('${esc(o.id||'')}')" style="font-size:12px;padding:6px 12px;${linked?'background:#06c755;border-color:#06c755;color:#fff':'opacity:.5;cursor:not-allowed'}" title="${linked?'用官方 LINE 傳加購參考圖給這位客人':'這位客人還沒在官方 LINE 對上訂單，傳不了'}">LINE 傳加購圖給客人</button></div>`}
+function eaLineBtnHTML(o){const linked=!!lineBadge(o);return `<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn" ${linked?'':'disabled'} onclick="openLineAddon('${esc(o.id||'')}')" style="font-size:12px;padding:6px 12px;${linked?'background:#06c755;border-color:#06c755;color:#fff':'opacity:.5;cursor:not-allowed'}" title="${linked?'用官方 LINE 傳加購參考圖給這位客人':'這位客人還沒在官方 LINE 對上訂單，傳不了'}">LINE 傳加購圖給客人</button><button type="button" class="btn" ${linked?'':'disabled'} onclick="openLinePay('${esc(o.id||'')}')" style="font-size:12px;padding:6px 12px;${linked?'background:#fff;border-color:#06c755;color:#06c755':'opacity:.5;cursor:not-allowed'}" title="${linked?'用官方 LINE 傳匯款帳號請客人轉安裝費＋加購費':'這位客人還沒在官方 LINE 對上訂單，傳不了'}">LINE 傳轉帳資訊</button></div>`}
 function eaSetAmt(n,add){const el=document.getElementById('e-addonf');if(!el)return;const cur=parseInt(el.value)||0;el.value=String(add?cur+n:n);_modalDirty=true;try{calcT();updateAddonPaidHint()}catch(e){}}
 function eaPickItem(i){const it=addonCatalog()[i];if(!it)return;const el=document.getElementById('e-addonitems');if(el){const cur=el.value.trim();el.value=cur?cur+'+'+it.name:it.name}eaSetAmt(Number(it.price)||0,1)}
 function _addonOverlay(html){let ov=document.getElementById('addon-ov');if(!ov){ov=document.createElement('div');ov.id='addon-ov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px';ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
@@ -6383,11 +6383,40 @@ function openLineAddon(oid){
   const cat=addonCatalog();
   const rows=cat.map((it,i)=>`<label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer;${it.img?'':'opacity:.45'}"><input type="checkbox" class="la-cb" value="${i}" ${it.img?'':'disabled'}><div style="width:44px;height:44px;flex:none;border-radius:6px;border:1px solid var(--bd);background:#f6f6f6 center/cover no-repeat;${it.img?`background-image:url('${esc(it.img)}')`:''}"></div><span style="flex:1">${esc(it.name)}${it.img?'':'（還沒放圖）'}${it.desc?`<div style="font-size:10px;color:var(--dm)">${esc(it.desc)}</div>`:''}</span><span style="color:var(--dm)">$${(Number(it.price)||0).toLocaleString()}</span></label>`).join('');
   const first=String(o.name||'').trim();
-  _addonOverlay(`<h3 style="margin:0 0 4px">LINE 傳加購圖</h3><div style="font-size:11px;color:var(--dm);margin-bottom:10px">傳給：${esc(ln.lineName||'-')}（${ln.acct==='dade'?'大德店':'電商客服'}，暱稱 ${esc(ln.nick||'-')}）。客人收到的是一句文字＋一排可以左右滑的小卡（圖、說明、價格），有對照圖的兩張並排。</div>
+  _addonOverlay(`<h3 style="margin:0 0 4px">LINE 傳加購圖</h3><div style="font-size:11px;color:var(--dm);margin-bottom:10px">傳給：${esc(ln.lineName||'-')}（${ln.acct==='dade'?'大德店':'電商客服'}，暱稱 ${esc(ln.nick||'-')}）。客人收到的是一句文字＋一排可以左右滑的小卡（圖、說明、價格），有對照圖的兩張並排。每張卡有「我要加購這個」，客人按了這筆單會自動改成要加購、記品項和金額。</div>
 ${rows}<label style="font-size:11px;font-weight:700;color:var(--dm);display:block;margin-top:8px">一起傳的文字（可以改）</label>
 <textarea id="la-text" rows="4" style="width:100%;box-sizing:border-box;padding:8px;font-size:13px">${esc((first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。您訂的「'+String(o.product||'').replace(/【[^】]*】/g,'').trim().slice(0,30)+'」出貨前可以一起加購下面這些配件，跟您的商品一起送過去。有需要直接回覆這裡就可以，價格以回覆確認為準。')}</textarea>
 <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="la-show-price" checked>小卡上顯示加購價</label>
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" onclick="document.getElementById('addon-ov').remove()">取消</button><button type="button" id="la-send" class="btn" style="background:#06c755;color:#fff;border-color:#06c755" onclick="_lineAddonSend('${esc(oid)}')">傳出去</button></div>`);
+}
+function _lineLinkedNo(o){if(o.orderNo&&_lineLinked[o.orderNo])return o.orderNo;try{return ((_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo||''}catch(e){return ''}}
+/* LINE 傳轉帳資訊（2026-12-12 杰哥）：安裝費＋加購費還沒收的合計，帳號由官網收款設定帶（撈單不寫帳號） */
+function openLinePay(oid){
+  const o=findO(oid);if(!o)return;const ln=_lineLinkedNo(o);if(!ln){alert('這位客人還沒在官方 LINE 對上訂單，傳不了');return}
+  const g=id=>{const el=document.getElementById(id);return el?(parseInt(el.value)||0):null};
+  const v=(id,d)=>{const x=g(id);return x===null?d:x};
+  const iF=v('e-instf',Number(o.installFee)||0),iP=v('e-instpaid',Number(o.installPaidAmount)||0);
+  const aF=v('e-addonf',Number(o.addonFee)||0),aP=v('e-addonpaid',Number(o.addonPaidAmount)||0);
+  const itemsEl=document.getElementById('e-addonitems');const aItems=(itemsEl?itemsEl.value:o.addonItems)||'';
+  const ni=Math.max(0,iF-iP),na=Math.max(0,aF-aP),tot=ni+na;
+  const parts=[ni?'安裝費 $'+ni.toLocaleString():'',na?'加購'+(aItems?'（'+aItems+'）':'')+' $'+na.toLocaleString():''].filter(Boolean);
+  const first=String(o.name||'').trim();
+  const txt=(first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。'+(parts.length?parts.join('、')+(parts.length>1?'，合計 $'+tot.toLocaleString():'')+'，':'')+'麻煩轉帳到下面的帳戶，轉好回覆末五碼或轉帳截圖就可以。\n也可以當天現場付給技師，不過有些技師不經手現金，還是會麻煩您先轉帳，謝謝！';
+  const L=_lineLinked[ln]||{};
+  _addonOverlay(`<h3 style="margin:0 0 4px">LINE 傳轉帳資訊</h3><div style="font-size:11px;color:var(--dm);margin-bottom:10px">傳給：${esc(L.lineName||'-')}（${L.acct==='dade'?'大德店':'電商客服'}）。訊息最後會自動附上匯款帳號和金額（官網收款設定那組）。</div>
+<label style="font-size:11px;font-weight:700;color:var(--dm)">金額（自動算：還沒收的安裝費＋加購費，可改）</label><input id="lp-amt" inputmode="numeric" value="${tot||''}" oninput="this.value=cn(this.value)" style="width:100%;box-sizing:border-box;padding:8px;font-size:15px;font-weight:700;margin-bottom:8px">
+<label style="font-size:11px;font-weight:700;color:var(--dm)">訊息（可以改）</label><textarea id="lp-text" rows="6" style="width:100%;box-sizing:border-box;padding:8px;font-size:13px">${esc(txt)}</textarea>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" onclick="document.getElementById('addon-ov').remove()">取消</button><button type="button" id="lp-send" class="btn" style="background:#06c755;color:#fff;border-color:#06c755" onclick="_linePaySend('${esc(oid)}')">傳出去</button></div>`);
+}
+async function _linePaySend(oid){
+  const o=findO(oid);if(!o)return;const amt=parseInt(document.getElementById('lp-amt').value)||0;const text=document.getElementById('lp-text').value.trim();
+  if(!amt&&!confirm('金額是 0，訊息就不會帶金額，確定要傳？'))return;
+  const btn=document.getElementById('lp-send');btn.disabled=true;btn.textContent='傳送中…';
+  try{const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
+    const r=await fetch(LINE_ADDON_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:_lineLinkedNo(o),text,bank:true,amount:amt,by:currentUser||''})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    logActivity(o,'LINE 傳轉帳資訊 $'+amt.toLocaleString());saveOne(o);document.getElementById('addon-ov').remove();showToast('已用 LINE 傳轉帳資訊')
+  }catch(e){btn.disabled=false;btn.textContent='傳出去';alert('傳送失敗：'+e.message)}
 }
 const LINE_ADDON_API='https://yamusic.com.tw/api/ordersys/line-addon';
 async function _lineAddonSend(oid){
@@ -6395,12 +6424,12 @@ async function _lineAddonSend(oid){
   const picked=[...document.querySelectorAll('.la-cb:checked')].map(c=>cat[+c.value]).filter(Boolean);
   if(!picked.length){alert('先勾要傳的品項');return}if(picked.length>10){alert('一次最多 10 個');return}
   let text=document.getElementById('la-text').value.trim();
-  const showP=document.getElementById('la-show-price').checked;const items=picked.map(it=>({name:it.name,img:it.img,img2:it.img2||'',desc:it.desc||'',price:showP?(Number(it.price)||0):0}));
+  const showP=document.getElementById('la-show-price').checked;const items=picked.map(it=>({name:it.name,img:it.img,img2:it.img2||'',desc:it.desc||'',price:showP?(Number(it.price)||0):0,realPrice:Number(it.price)||0}));
   const btn=document.getElementById('la-send');btn.disabled=true;btn.textContent='傳送中…';
   try{
     const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
     const ln=o.orderNo&&_lineLinked[o.orderNo]?o.orderNo:((_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo;
-    const r=await fetch(LINE_ADDON_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:ln,text,items,by:currentUser||''})});
+    const r=await fetch(LINE_ADDON_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:ln,orderKey:o.id,curOrderNo:o.orderNo||'',text,items,by:currentUser||''})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
     logActivity(o,'LINE 傳加購圖：'+picked.map(it=>it.name).join('、'));saveOne(o);
