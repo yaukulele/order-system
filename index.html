@@ -6468,7 +6468,7 @@ const LINE_ADDON_API='https://yamusic.com.tw/api/ordersys/line-addon';
 async function _lineAddonSend(oid){
   const o=findO(oid);if(!o)return;const cat=addonCatalog();
   const picked=[...document.querySelectorAll('.la-cb:checked')].map(c=>cat[+c.value]).filter(Boolean);
-  if(!picked.length){alert('先勾要傳的品項');return}if(picked.length>10){alert('一次最多 10 個');return}
+  if(!picked.length){alert('先勾要傳的品項');return}if(picked.length>4){alert('一次最多 4 個（LINE 一次最多傳 5 則：文字＋4 張卡）');return}
   let text=document.getElementById('la-text').value.trim();
   const showP=document.getElementById('la-show-price').checked;const items=picked.map(it=>({name:it.name,img:it.img,img2:it.img2||'',desc:it.desc||'',ratio:it.ratio||'',opts:it.opts||[],price:showP?(Number(it.price)||0):0,realPrice:Number(it.price)||0}));
   const btn=document.getElementById('la-send');btn.disabled=true;btn.textContent='傳送中…';
