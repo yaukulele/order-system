@@ -6359,20 +6359,27 @@ function eaLineBtnHTML(o){
   const pay=`<button type="button" class="btn" ${linked?'':'disabled'} onclick="openLinePay('${oid}')" style="font-size:12px;padding:6px 12px;${linked?'background:#fff;border-color:#06c755;color:#06c755':off}" title="${linked?'用官方 LINE 傳匯款帳號請客人轉安裝費＋加購費':'這位客人還沒在官方 LINE 對上訂單，傳不了'}">LINE 傳轉帳資訊</button>`;
   const withImg=cat.map((it,i)=>({it,i})).filter(x=>x.it.img);
   const groups=new Map();withImg.forEach(x=>{const k=x.it.name;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
-  const rows=withImg.map(x=>[x]).map(g=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${g.map(({it,i})=>`<button type="button" ${linked?'':'disabled'} onclick="lineAddonQuick('${oid}',${i})" style="flex:0 1 320px;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #06c755;border-radius:8px;background:#f0fdf4;cursor:pointer;text-align:left;${linked?'':off}" title="點了確認一次就用 LINE 傳給客人"><span style="width:34px;height:34px;flex:none;border-radius:4px;background:#eee center/cover no-repeat;background-image:url('${esc(it.img)}')"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:#14532d">${esc(it.name)}</span><span style="display:block;font-size:15px;font-weight:800;color:#06c755">$${(Number(it.price)||0).toLocaleString()}</span></span><span style="font-size:10px;color:#06c755;font-weight:700">LINE 傳</span></button>`).join('')}</div>`).join('');
-  return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd)"><div style="font-size:10px;font-weight:700;color:var(--dm);margin-bottom:4px;display:flex;justify-content:space-between"><span>LINE 直接傳加購卡給客人（點一下就傳）${linked?'':'— 這位客人還沒在 LINE 對上，傳不了'}</span><a href="javascript:void(0)" onclick="openLineAddon('${oid}')" style="color:#1657b5;font-weight:700;${linked?'':'pointer-events:none;opacity:.5'}">一次傳多個／改文字</a></div>${rows||'<div style="font-size:11px;color:var(--dm);margin-bottom:6px">還沒有放圖的品項，到「品項設定」放圖後這裡就會出現。</div>'}<div>${pay}</div></div>`;
+  const rows=withImg.map(x=>[x]).map(g=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${g.map(({it,i})=>`<button type="button" ${linked?'':'disabled'} onclick="lineAddonQuick('${oid}',${i},this)" style="flex:0 1 320px;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #06c755;border-radius:8px;background:#f0fdf4;cursor:pointer;text-align:left;${linked?'':off}" title="點了確認一次就用 LINE 傳給客人"><span style="width:34px;height:34px;flex:none;border-radius:4px;background:#eee center/cover no-repeat;background-image:url('${esc(it.img)}')"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:#14532d">${esc(it.name)}</span><span style="display:block;font-size:15px;font-weight:800;color:#06c755">$${(Number(it.price)||0).toLocaleString()}</span></span><span class="lq-tag" style="font-size:10px;color:#06c755;font-weight:700;white-space:nowrap">LINE 傳</span></button>`).join('')}</div>`).join('');
+  return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd)"><div style="font-size:10px;font-weight:700;color:var(--dm);margin-bottom:4px;display:flex;justify-content:space-between"><span>LINE 直接傳加購卡給客人（點一下變紅，3 秒內再點一下才傳）${linked?'':'— 這位客人還沒在 LINE 對上，傳不了'}</span><a href="javascript:void(0)" onclick="openLineAddon('${oid}')" style="color:#1657b5;font-weight:700;${linked?'':'pointer-events:none;opacity:.5'}">一次傳多個／改文字</a></div>${rows||'<div style="font-size:11px;color:var(--dm);margin-bottom:6px">還沒有放圖的品項，到「品項設定」放圖後這裡就會出現。</div>'}<div>${pay}</div></div>`;
 }
 function _lineAddonText(o){const first=String(o.name||'').trim();return (first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。您訂的「'+String(o.product||'').replace(/【[^】]*】/g,'').trim().slice(0,30)+'」出貨前可以一起加購下面這個配件，跟您的商品一起送過去。有需要直接按卡片下面的「我要加購這個」，或回覆這裡就可以，謝謝！'}
-async function lineAddonQuick(oid,idx){
+async function lineAddonQuick(oid,idx,btn){
   const o=findO(oid);if(!o)return;const it=addonCatalog()[idx];if(!it||!it.img)return;
   const ln=_lineLinkedNo(o);if(!ln){alert('這位客人還沒在官方 LINE 對上訂單，傳不了');return}
-  const L=_lineLinked[ln]||{};
-  if(!confirm(`用 LINE 傳給 ${L.lineName||o.name||'客人'}：\n\n${it.name}　$${(Number(it.price)||0).toLocaleString()}\n\n確定傳出去？`))return;
+  // 防誤觸（杰哥 12/12：要防誤觸但要好操作）：第一下變紅「再點一下傳出去」，3 秒內再點才傳；不跳視窗
+  if(btn&&btn.dataset.armed!=='1'){
+    document.querySelectorAll('button[data-armed="1"]').forEach(b=>{b.dataset.armed='';b.style.background='#f0fdf4';b.style.borderColor='#06c755';const t=b.querySelector('.lq-tag');if(t)t.textContent='LINE 傳'});
+    btn.dataset.armed='1';btn.style.background='#fee2e2';btn.style.borderColor='#dc2626';const tg=btn.querySelector('.lq-tag');if(tg){tg.textContent='再點一下傳出去';tg.style.color='#dc2626'}
+    clearTimeout(btn._armT);btn._armT=setTimeout(()=>{btn.dataset.armed='';btn.style.background='#f0fdf4';btn.style.borderColor='#06c755';if(tg){tg.textContent='LINE 傳';tg.style.color='#06c755'}},3000);
+    return;
+  }
+  if(btn){clearTimeout(btn._armT);btn.dataset.armed='';btn.disabled=true;const tg=btn.querySelector('.lq-tag');if(tg)tg.textContent='傳送中…'}
+  const _done=(ok)=>{if(!btn)return;btn.disabled=false;btn.style.background=ok?'#dcfce7':'#f0fdf4';btn.style.borderColor='#06c755';const tg=btn.querySelector('.lq-tag');if(tg){tg.textContent=ok?'已傳 ✓':'LINE 傳';tg.style.color='#06c755'}};
   try{const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
     const r=await fetch(LINE_ADDON_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:ln,orderKey:o.id,curOrderNo:o.orderNo||'',text:_lineAddonText(o),items:[{name:it.name,img:it.img,img2:it.img2||'',desc:it.desc||'',price:Number(it.price)||0,realPrice:Number(it.price)||0}],by:currentUser||''})});
     const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
-    logActivity(o,`LINE 傳加購卡：${it.name} $${(Number(it.price)||0).toLocaleString()}`);saveOne(o);showToast(`已用 LINE 傳「${it.name} $${(Number(it.price)||0).toLocaleString()}」`)
-  }catch(e){alert('傳送失敗：'+e.message)}
+    logActivity(o,`LINE 傳加購卡：${it.name} $${(Number(it.price)||0).toLocaleString()}`);saveOne(o);_done(true);showToast(`已用 LINE 傳「${it.name} $${(Number(it.price)||0).toLocaleString()}」`)
+  }catch(e){_done(false);alert('傳送失敗：'+e.message)}
 }
 function eaSetAmt(n,add){const el=document.getElementById('e-addonf');if(!el)return;const cur=parseInt(el.value)||0;el.value=String(add?cur+n:n);_modalDirty=true;try{calcT();updateAddonPaidHint()}catch(e){}}
 function eaPickItem(i){const it=addonCatalog()[i];if(!it)return;const el=document.getElementById('e-addonitems');if(el){const cur=el.value.trim();el.value=cur?cur+'+'+it.name:it.name}eaSetAmt(Number(it.price)||0,1)}
