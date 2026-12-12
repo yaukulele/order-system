@@ -393,6 +393,7 @@ a.act{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .ct-called{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}
 .cust-dup{color:#b91c1c;background:#fef2f2;border:1px solid #f87171}
 .cust-old{color:#166534;background:#f0fdf4;border:1px solid #86efac}
+.line-on{color:#fff;background:#06c755;border:1px solid #06c755}
 .cust-twin{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}
 .cust-wrap .ct-badge{margin-left:4px}
 /* PChome 預購單 —— 預購出貨日（藍色：不是警示，是「那天前記得壓單」） */
@@ -4214,6 +4215,18 @@ function _custIndex(){
 }
 const _CUST_DEAD=['已取消','轉線下'];
 function _dayDiff(a,b){if(!a||!b)return 9999;return Math.abs((Date.parse(a.slice(0,10))-Date.parse(b.slice(0,10)))/864e5)}
+// 2026-12-12 杰哥：撈單要看得出客人有沒有加官方 LINE。官網 LINE 客服對上訂單號時寫 /lineLinked（12/12 補過舊的 86 筆）
+// 同一位客人（姓名＋電話）只要有一筆對上，他其他單也亮；沒亮＝還沒在 LINE 對上單（不一定沒加，可能加了沒傳單號）
+let _lineLinked={},_lineLinkedT=0;
+authReady.then(()=>{db.ref('lineLinked').on('value',s=>{const v=s.val()||{},m={};for(const x of Object.values(v)){if(x&&x.orderNo)m[x.orderNo]=x}_lineLinked=m;clearTimeout(_lineLinkedT);_lineLinkedT=setTimeout(()=>{try{renderList()}catch(e){}},300)},()=>{})});
+function lineBadge(o){
+  if(!o)return '';
+  let x=o.orderNo&&_lineLinked[o.orderNo],via='';
+  if(!x&&o.name){try{const sib=(_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo]);if(sib){x=_lineLinked[sib.orderNo];via='\n（同一位客人另一筆單 '+fmtD(sib.date)+' 對上的）'}}catch(e){}}
+  if(!x)return '';
+  const acct=x.acct==='dade'?'大德店':'電商客服';
+  return `<span class="ct-badge line-on" title="${esc('已加官方 LINE（'+acct+'）\nLINE 名字：'+(x.lineName||'-')+'\n聊天室暱稱：'+(x.nick||'-')+'\n對上時間：'+(x.at||'-')+via)}">LINE</span>`;
+}
 function custRepeatBadge(o){
   if(!o||!o.name||_CT_DONE.includes(o.status))return '';
   const idx=_custIndex();
@@ -4277,7 +4290,7 @@ function prepareOrderRow(o,opts){
   // MOMO 平台實際狀態（唯讀同步來的）＋ 跟本機狀態對不上的標記
   const momoBadge=platformLiveBadge(o)+momoFlagBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o)+(window.inboxOrderBadge?window.inboxOrderBadge(o):'');
   const momoDiff=platformDiffBadge(o);
-  const custBadge=custRepeatBadge(o);
+  const custBadge=custRepeatBadge(o)+lineBadge(o);
   return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,custBadge,momoBadge,momoDiff};
 }
 // 從地址抽「縣市 + 區」簡化字串 — 第一頁就能看出大概在哪
