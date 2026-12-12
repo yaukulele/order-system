@@ -4225,7 +4225,7 @@ function lineBadge(o){
   if(!x&&o.name){try{const sib=(_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo]);if(sib){x=_lineLinked[sib.orderNo];via='\n（同一位客人另一筆單 '+fmtD(sib.date)+' 對上的）'}}catch(e){}}
   if(!x)return '';
   const acct=x.acct==='dade'?'大德店':'電商客服';
-  return `<span class="ct-badge line-on" title="${esc('已加官方 LINE（'+acct+'）\nLINE 名字：'+(x.lineName||'-')+'\n聊天室暱稱：'+(x.nick||'-')+'\n對上時間：'+(x.at||'-')+via)}">LINE</span>`;
+  return `<span class="ct-badge line-on" style="cursor:pointer" onclick="event.stopPropagation();openLineQuick('${esc(o.id||'')}')" title="${esc('點一下：不用進編輯，直接用 LINE 傳加購卡／轉帳資訊\n已加官方 LINE（'+acct+'）\nLINE 名字：'+(x.lineName||'-')+'\n聊天室暱稱：'+(x.nick||'-')+'\n對上時間：'+(x.at||'-')+via)}">LINE</span>`;
 }
 function custRepeatBadge(o){
   if(!o||!o.name||_CT_DONE.includes(o.status))return '';
@@ -6387,6 +6387,13 @@ function eiQuickHTML(){
   return `<div style="margin:-2px 0 8px"><div style="font-size:10px;font-weight:700;color:var(--dm);margin-bottom:3px">常用安裝費</div>${[1500,1800,2000,2500].map(n=>`<button type="button" style="${b}" onclick="eiSetFee(${n})">$${n.toLocaleString()}</button>`).join('')}<button type="button" style="${b};color:#b45309;border-color:#fcd34d" onclick="eiSetFee(300,1)" title="沒電梯、每多一層 +300">+樓層 300</button><button type="button" style="${b};color:#1657b5" onclick="eiSetFee(100,1)">+100</button><button type="button" style="${b};color:var(--dm)" onclick="eiSetFee(0)">清 0</button></div>`;
 }
 function eiSetFee(n,add){const el=document.getElementById('e-instf');if(!el)return;const cur=parseInt(el.value)||0;el.value=String(add?cur+n:n);_modalDirty=true;try{calcT();updateInstallPaidHint()}catch(e){}}
+/* 列表快捷（2026-12-12 杰哥：不用點進去，快捷就能傳）：點列表上的綠色 LINE 標記 → 小視窗直接傳加購卡／轉帳資訊 */
+function openLineQuick(oid){
+  const o=findO(oid);if(!o)return;const ln=_lineLinkedNo(o);const L=_lineLinked[ln]||{};
+  const iF=Number(o.installFee)||0,iP=Number(o.installPaidAmount)||0,aF=Number(o.addonFee)||0,aP=Number(o.addonPaidAmount)||0;
+  const due=Math.max(0,iF-iP)+Math.max(0,aF-aP);
+  _addonOverlay(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h3 style="margin:0 0 2px">LINE 快捷：${esc(o.name||'')}</h3><div style="font-size:11px;color:var(--dm)">${esc(String(o.product||'').slice(0,40))}<br>LINE：${esc(L.lineName||'-')}（${L.acct==='dade'?'大德店':'電商客服'}）｜安裝 ${o.install==='是'?'$'+iF.toLocaleString():'不安裝（寄送）'}｜加購 ${o.addon==='是'?'$'+aF.toLocaleString():'無'}｜未收合計 $${due.toLocaleString()}</div></div><button type="button" onclick="document.getElementById('addon-ov').remove()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--dm)">×</button></div>${eaLineBtnHTML(o)}<div style="font-size:10px;color:var(--dm);margin-top:8px">安裝費、加購金額要改的話還是進「編輯」改，轉帳資訊會照訂單上的金額算。</div>`);
+}
 function eaSetAmt(n,add){const el=document.getElementById('e-addonf');if(!el)return;const cur=parseInt(el.value)||0;el.value=String(add?cur+n:n);_modalDirty=true;try{calcT();updateAddonPaidHint()}catch(e){}}
 function eaPickItem(i){const it=addonCatalog()[i];if(!it)return;const el=document.getElementById('e-addonitems');if(el){const cur=el.value.trim();el.value=cur?cur+'+'+it.name:it.name}eaSetAmt(Number(it.price)||0,1)}
 function _addonOverlay(html){let ov=document.getElementById('addon-ov');if(!ov){ov=document.createElement('div');ov.id='addon-ov';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center;padding:12px';ov.onclick=e=>{if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
@@ -6427,11 +6434,12 @@ function _lineLinkedNo(o){if(o.orderNo&&_lineLinked[o.orderNo])return o.orderNo;
 /* LINE 傳轉帳資訊（2026-12-12 杰哥）：安裝費＋加購費還沒收的合計，帳號由官網收款設定帶（撈單不寫帳號） */
 function openLinePay(oid){
   const o=findO(oid);if(!o)return;const ln=_lineLinkedNo(o);if(!ln){alert('這位客人還沒在官方 LINE 對上訂單，傳不了');return}
-  const g=id=>{const el=document.getElementById(id);return el?(parseInt(el.value)||0):null};
+  const _inModal=(typeof editId!=='undefined'&&editId===oid)&&!document.getElementById('modal-overlay').classList.contains('hidden');
+  const g=id=>{const el=_inModal&&document.getElementById(id);return el?(parseInt(el.value)||0):null};
   const v=(id,d)=>{const x=g(id);return x===null?d:x};
   const iF=v('e-instf',Number(o.installFee)||0),iP=v('e-instpaid',Number(o.installPaidAmount)||0);
   const aF=v('e-addonf',Number(o.addonFee)||0),aP=v('e-addonpaid',Number(o.addonPaidAmount)||0);
-  const itemsEl=document.getElementById('e-addonitems');const aItems=(itemsEl?itemsEl.value:o.addonItems)||'';
+  const itemsEl=_inModal&&document.getElementById('e-addonitems');const aItems=(itemsEl?itemsEl.value:o.addonItems)||'';
   const ni=Math.max(0,iF-iP),na=Math.max(0,aF-aP),tot=ni+na;
   // 杰哥 12/12：不安裝＝寄送 → 一定要先轉帳，不能寫現場付
   const isInst=o.install==='是'||iF>0;
