@@ -77,7 +77,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
    不管現在篩選在看什麼都看得到。用 st-restock 的同一組紅色，一眼認得出是同一件事。
    2026-09-10 杰哥再要求拆成 店補貨／倉補貨，**這條只算「店補貨」**（倉庫那批不用天天追）。 */
 .rs-alert{display:flex;align-items:center;gap:8px;margin:6px 2px 0;padding:9px 12px;border-radius:10px;background:#fee2e2;border:1px solid #fca5a5;color:#b91c1c;font-size:12.5px;font-weight:700;cursor:pointer}
-.stk-ok{background:#dcfce7;color:#15803d;border:1px solid #86efac}.stk-short{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}.stk-none{background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;font-weight:600!important}
+.stk-ok{background:#dcfce7;color:#15803d;border:1px solid #86efac}.stk-tc{background:#f3e8ff;color:#7e22ce;border:1px solid #d8b4fe}[data-theme="dark"] .stk-tc{background:#2a1740;color:#d8b4fe;border-color:#4c2a70}.stk-short{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}.stk-none{background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;font-weight:600!important}
 [data-theme="dark"] .stk-ok{background:#12301c;color:#6ee79a;border-color:#1f5c34}[data-theme="dark"] .stk-short{background:#3a1414;color:#ff8a8a;border-color:#5a1f1f}[data-theme="dark"] .stk-none{background:#1e2530;color:#94a3b8;border-color:#334155}
 .rs-alert .rs-n{font-family:var(--mono);font-size:16px;font-weight:800}
 .rs-alert .rs-go{margin-left:auto;font-size:11px;font-weight:700;border:1px solid #b91c1c;background:#fff;color:#b91c1c;border-radius:12px;padding:4px 10px;white-space:nowrap}
@@ -99,8 +99,12 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .al-row .al-b b{font-family:var(--mono);font-size:15px;font-weight:800}
 .al-row .al-b.on{border-style:dashed;background:transparent}
 .al-row .al-b.g{color:#15803d;border-color:#86efac;background:#f0fdf4}
+.al-row .al-b.p{color:#7e22ce;border-color:#d8b4fe;background:#faf5ff}
+.al-row .al-un{color:#7e22ce;text-decoration:underline;cursor:pointer;font-weight:700}
+.al-row #nostock-alert{flex-grow:1.6}
 [data-theme="dark"] .al-row .al-b{background:transparent}
 [data-theme="dark"] .al-row .al-b.g{color:#6ee79a;border-color:#1f5c34}
+[data-theme="dark"] .al-row .al-b.p,[data-theme="dark"] .al-row .al-un{color:#d8b4fe;border-color:#4c2a70}
 .badge{display:inline-block;background:var(--grn-bg);color:var(--grn);padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;margin-left:4px;font-family:var(--mono)}
 .main{max-width:1240px;margin:0 auto;padding:16px 20px}.hidden{display:none!important}
 .card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;overflow:hidden;margin-bottom:14px}
@@ -5424,6 +5428,7 @@ function filterListOrders(){const q=_curQuery();return orders.filter(o=>{if(!pla
   if(cSpecial==='noStock')return isStockAction(o)&&(!q||_matchSearch(o,q));
   if(cSpecial==='stkShort')return isStkShort(o)&&(!q||_matchSearch(o,q));
   if(cSpecial==='stkArrived')return isStkArrived(o)&&(!q||_matchSearch(o,q));
+  if(cSpecial==='stkTC')return isStkTC(o)&&(!q||_matchSearch(o,q));
   if(!statusMatchList(o))return false;
   if(cSpecial==='unpaidFee'&&!hasAnyUnpaidFee(o))return false;
   if(cSpecial==='changeAddr'&&!hasPendingAddrChange(o))return false;
@@ -5439,7 +5444,7 @@ function updateFilterCounts(){
   // 每個篩選按鈕後面的數字（小灰色 pill）— 之前每組各跑一次 orders.filter，現在合併為單次 pass
   // 平台組的 count 用「當前 cStatus + special + q」當前提；狀態組用「當前 cFilter + special + q」
   const q=_curQuery();
-  const matchSpecial=o=>{if(cSpecial==='changeAddr')return hasPendingAddrChange(o);if(cSpecial==='newToday')return isNewOrder(o);if(cSpecial==='unpaidFee')return hasAnyUnpaidFee(o);if(cSpecial==='pendingDeliver')return needsDeliverAction(o);if(cSpecial==='scmFiled')return isScmFiled(o);if(cSpecial==='scmUnfiled')return isScmUnfiled(o);if(cSpecial==='ctNone')return isCtNone(o);if(cSpecial==='momoUnreported')return isPlatformUnreported(o);if(cSpecial==='momoDiff')return isPlatformDiff(o);if(cSpecial==='momoReturn')return hasMomoReturnFlag(o);if(cSpecial==='invTodo')return isInvTodo(o);if(cSpecial==='noStock')return isStockAction(o);if(cSpecial==='stkShort')return isStkShort(o);if(cSpecial==='stkArrived')return isStkArrived(o);return true};
+  const matchSpecial=o=>{if(cSpecial==='changeAddr')return hasPendingAddrChange(o);if(cSpecial==='newToday')return isNewOrder(o);if(cSpecial==='unpaidFee')return hasAnyUnpaidFee(o);if(cSpecial==='pendingDeliver')return needsDeliverAction(o);if(cSpecial==='scmFiled')return isScmFiled(o);if(cSpecial==='scmUnfiled')return isScmUnfiled(o);if(cSpecial==='ctNone')return isCtNone(o);if(cSpecial==='momoUnreported')return isPlatformUnreported(o);if(cSpecial==='momoDiff')return isPlatformDiff(o);if(cSpecial==='momoReturn')return hasMomoReturnFlag(o);if(cSpecial==='invTodo')return isInvTodo(o);if(cSpecial==='noStock')return isStockAction(o);if(cSpecial==='stkShort')return isStkShort(o);if(cSpecial==='stkArrived')return isStkArrived(o);if(cSpecial==='stkTC')return isStkTC(o);return true};
   const matchQ=q?(o=>_matchSearch(o,q)):()=>true;
   const platCnt={all:0,MO:0,PC:0,ST:0,SCH:0,MO3:0,EXPO:0,TR:0,MOS:0,WEB:0};
   const statCnt={all:0,'待收費':0};
@@ -5494,6 +5499,7 @@ function setBtnCount(btn,cnt){
    庫存跟對照用 .on 即時聽，庫存一進貨標籤馬上變綠。 */
 const STK_BADGE=new Set(['未確認','已確認','交涉中','要安裝','自己配','倉庫寄','台中寄','台中送','台中裝','未接電','已包裝','直接出','待收費','待出貨','店補貨','倉補貨']);
 const STK_GONE='已出貨'; // 出去了但要到「已完成」才扣 → 先把庫存佔掉
+let _stkLim={q:{},auto:new Set(),un:[],at:''};  // 立米特（台中）寄庫：我們庫存 id → 數量（阿淵 2026-12-14 D193，主機每 10 分鐘推）
 let _stkItems=null,_stkMap=null,_stkIdx=null,_stkById={},_stkSib={},_stkRes=new Map(),_stkSig='',_stkStarted=false,_stkRenderT=0;
 function stkStart(){
   if(_stkStarted)return;_stkStarted=true;
@@ -5502,6 +5508,9 @@ function stkStart(){
       _stkById={};_stkSib={};for(const it of _stkItems){_stkById[it.id]=it;const k=(it.b||'')+'|'+(it.n||'');(_stkSib[k]=_stkSib[k]||[]).push(it.id)}
       _stkIdx=stkBuildIndex(_stkItems);_stkSig='';stkRerender()},()=>{});
     db.ref('invMap').on('value',s=>{_stkMap=s.val()||{};_stkSig='';stkRerender()},()=>{});
+    db.ref('partnerStock/limit').on('value',s=>{const v=s.val()||{};const q={},auto=new Set(),un=[];
+      for(const it of Object.values(v.items||{})){if(!it)continue;if(it.yid){q[it.yid]=(q[it.yid]||0)+(Number(it.q)||0);if(it.auto)auto.add(it.yid)}else un.push(it)}
+      _stkLim={q,auto,un,at:v.at||''};_stkSig='';stkRerender()},()=>{});
   });
 }
 function stkRerender(){clearTimeout(_stkRenderT);_stkRenderT=setTimeout(()=>{try{renderList()}catch(e){}},300)}
@@ -5571,21 +5580,23 @@ function stkCompute(){
   }
   for(const [pk,arr] of pools){
     const its=pk.split('+').map(id=>_stkById[id]);const stock=its.reduce((s,x)=>s+(Number(x.q)||0),0);
-    const where=its.map(x=>`${x.z||'店內'} ${Number(x.q)||0}`).join('、');
+    const lim=its.reduce((s,x)=>s+(_stkLim.q[x.id]||0),0);const limAuto=its.some(x=>_stkLim.auto.has(x.id));
+    const where=its.map(x=>`${x.z||'店內'} ${Number(x.q)||0}`).join('、')+(lim?`、台中立米特 ${lim}`:'');
     const models=[...new Set(its.map(x=>`${x.b||''} ${its.length>2?stkBase(x.n):x.n}`.trim()))];
     arr.sort((a,b)=>((b.o.status===STK_GONE)-(a.o.status===STK_GONE))||String(a.o.date||'').localeCompare(String(b.o.date||''))||String(a.o.id).localeCompare(String(b.o.id)));
     let used=0;
-    for(const {o,l} of arr){used+=l.q;const r=res.get(o.id);r.parts.push({name:models.join('／'),stock,before:used-l.q,q:l.q,ok:used<=stock,where,guess:l.g,total:arr.reduce((s,x)=>s+x.l.q,0)})}
+    for(const {o,l} of arr){used+=l.q;const r=res.get(o.id);r.parts.push({name:models.join('／'),stock,lim,limAuto,before:used-l.q,q:l.q,ok:used<=stock,tc:used>Math.max(0,stock)&&used<=Math.max(0,stock)+lim,where,guess:l.g,total:arr.reduce((s,x)=>s+x.l.q,0)})}
   }
-  for(const r of res.values())if(r.k==='?')r.k=r.parts.every(p=>p.ok)?'ok':'short';
+  for(const r of res.values())if(r.k==='?')r.k=r.parts.every(p=>p.ok)?'ok':r.parts.every(p=>p.ok||p.tc)?'tc':'short';
   _stkRes=res;return res;
 }
 function stkOf(o){return (o&&STK_BADGE.has(o.status))?stkCompute().get(o.id)||null:null}
 function isNoStock(o){const r=stkOf(o);return !!r&&r.k==='short'}
 // 篩選「缺貨」：缺貨的＋標補貨中但已經有貨的（兩種都要有人去處理）
 function isStkShort(o){const r=stkOf(o);return !!r&&r.k==='short'}
+function isStkTC(o){const r=stkOf(o);return !!r&&r.k==='tc'}
 function isStkArrived(o){const r=stkOf(o);return !!r&&r.k==='ok'&&(o.status==='店補貨'||o.status==='倉補貨')}
-function isStockAction(o){const r=stkOf(o);return !!r&&(r.k==='short'||(r.k==='ok'&&(o.status==='店補貨'||o.status==='倉補貨')))}
+function isStockAction(o){const r=stkOf(o);return !!r&&(r.k==='short'||r.k==='tc'||(r.k==='ok'&&(o.status==='店補貨'||o.status==='倉補貨')))}
 function stockBadge(o){
   const r=stkOf(o);if(!r||r.k==='skip')return '';
   // 放在商品名最後面、小小一個（杰哥 2026-11-11：原本放最前面太顯眼）；細節看滑鼠提示
@@ -5596,6 +5607,8 @@ function stockBadge(o){
   const g=r.parts.some(p=>p.guess)?'≈':'';
   if(r.k==='ok'){const left=Math.min(...r.parts.map(p=>p.stock-p.before-p.q));
     return `<span class="stk-b stk-ok"${ck} style="${st}" title="${esc(tip)}${left>0?'\n\n出完這張還剩 '+left:''}">${o.status==='店補貨'||o.status==='倉補貨'?'到貨':'有貨'}${g}</span>`}
+  if(r.k==='tc'){const au=r.parts.some(p=>p.tc&&p.limAuto);
+    return `<span class="stk-b stk-tc"${ck} style="${st}" title="${esc(tip)}\n\n店內＋倉庫不夠，台中立米特有 → 要請立米特出貨${au?'\n（這支是立米特同步自動建立的品項，對應還沒人確認）':''}">台中有${g}${au?'?':''}</span>`}
   const p=r.parts.find(x=>!x.ok);
   return `<span class="stk-b stk-short"${ck} style="${st}" title="${esc(tip)}\n\n${p.stock<=0?'庫存 '+p.stock:'被前面的單佔走'}">缺貨${g}</span>`;
 }
@@ -5644,17 +5657,21 @@ async function stkPickSave(oid,act){
 /* 缺貨提醒條：全部訂單裡缺貨的（不跟著目前篩選跑），點了只看缺貨；另外提醒「補貨中但其實已經有貨」的 */
 function updateNoStockAlert(){
   const el=document.getElementById('nostock-alert');if(!el)return;stkStart();
-  let n=0,unmarked=0,arrived=0;const names=new Set();
+  let n=0,unmarked=0,arrived=0,tc=0;const names=new Set();
   for(const o of orders){const r=stkOf(o);if(!r)continue;
     if(r.k==='short'){n++;if(o.status!=='店補貨'&&o.status!=='倉補貨')unmarked++;r.parts.filter(p=>!p.ok).forEach(p=>names.add(p.name))}
+    else if(r.k==='tc')tc++;
     else if(r.k==='ok'&&(o.status==='店補貨'||o.status==='倉補貨'))arrived++}
-  if(!n&&!arrived){el.style.display='none';el.onclick=null;return}
+  const un=_stkLim.un.length;
+  if(!n&&!arrived&&!tc&&!un){el.style.display='none';el.onclick=null;return}
   el.style.display='flex';el.onclick=null;
   const nm=[...names];el.title=nm.length?('缺：'+nm.slice(0,8).join('、')+(nm.length>8?` 等 ${nm.length} 項`:'')):'';
   const bt=(k,cls,num,txt)=>`<button class="al-b${cls}${cSpecial===k?' on':''}" onclick="alStk('${k}',event)"><b>${num}</b>${txt}</button>`;
-  el.innerHTML=`<span class="al-t">缺貨${unmarked?`<small>${unmarked} 筆沒標補貨</small>`:''}</span><span class="al-bs">`
-    +(n?bt('stkShort','',n,'缺貨'):'')+(arrived?bt('stkArrived',' g',arrived,'到貨'):'')+'</span>';
+  el.innerHTML=`<span class="al-t">缺貨${unmarked?`<small>${unmarked} 沒標補貨</small>`:''}${un?`<small class="al-un" onclick="alLimUn(event)">立米特沒配到 ${un}</small>`:''}</span><span class="al-bs">`
+    +(n?bt('stkShort','',n,'缺'):'')+(tc?bt('stkTC',' p',tc,'台中'):'')+(arrived?bt('stkArrived',' g',arrived,'到貨'):'')+'</span>';
 }
+function alLimUn(ev){if(ev)ev.stopPropagation();const L=_stkLim.un;
+  alert('立米特（台中）有貨、但還沒對到我們庫存的品項（'+L.length+' 項）：\n\n'+L.map(x=>'・'+x.n+'  ×'+x.q+(x.why?'\n   '+x.why:'')).join('\n')+'\n\n這幾項撈單算不到台中的數量。到庫存系統「立米特」分頁按「對應」選一支就好，下一輪（10 分鐘內）自動生效。')}
 function alStk(k,ev){if(ev)ev.stopPropagation();if(cSpecial!==k)document.querySelectorAll('.filter-row .fbtn[data-fg="special"]').forEach(x=>x.classList.remove('on'));toggleSpecial(k,null);window.scrollTo({top:0,behavior:'smooth'})}
 /* 補貨中提示（杰哥 2026-09-09）：只要還有補貨中的單就在列表最上面掛一條，
    點一下直接篩出來。數字是「全部訂單」裡的補貨中，不跟著現在的篩選跑 ——
