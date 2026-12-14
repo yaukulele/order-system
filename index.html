@@ -15768,8 +15768,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
    - 每 10 分鐘背景更新一次（後端自己也會推 Discord）*/
 (function(){
   let IB=null, ibBusy=false, ibFilter='todo', ibOrder='', ibOpen={};
-  const KIND={ask:'MOMO 問問',complaint:'PChome 客訴',contact:'PChome 聯絡單',refund:'PChome 退貨',shipiderror:'PChome 單號錯誤'};
-  const COLOR={ask:'#d6336c',complaint:'#b91c1c',contact:'#1657b5',refund:'#b45309',shipiderror:'#7c3aed'};
+  const KIND={counsel:'MOMO 商談',ask:'MOMO 問問',complaint:'PChome 客訴',contact:'PChome 聯絡單',refund:'PChome 退貨',shipiderror:'PChome 單號錯誤'};
+  const COLOR={counsel:'#dc2626',ask:'#d6336c',complaint:'#b91c1c',contact:'#1657b5',refund:'#b45309',shipiderror:'#7c3aed'};
   const tok=()=>{try{const t=localStorage.getItem(MOMO_TK_KEY)||'';return (t&&!looksLikeUrl(t))?t:null}catch(e){return null}};
   const hdr=()=>({'Content-Type':'application/json','X-API-Token':tok()||'','X-Op-Name':encodeURIComponent(currentUser||'')});
   const todo=x=>x.needsReply&&!x.handled;
@@ -15814,7 +15814,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     let h='<div class="ib-card'+(todo(x)?' ib-todo':'')+'" style="border:1px solid var(--bd);border-left:4px solid '+c+';border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--sf)">';
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px">'
       +'<b style="color:'+c+'">'+esc(KIND[x.kind]||x.kind)+'</b>'
-      +(x.typeName?'<span style="color:var(--dm)">'+esc(x.typeName)+'</span>':'')
+      +(x.typeName?(x.major?'<span class="ct-badge" style="background:#7f1d1d;color:#fff">'+esc(x.typeName)+'</span>':'<span style="color:var(--dm)">'+esc(x.typeName)+'</span>'):'')
       +(x.time?'<span style="color:var(--dm);font-family:var(--mono)">'+esc(x.time)+'</span>':'')
       +(todo(x)?'<span class="ct-badge" style="background:#dc2626;color:#fff">待處理</span>':x.handled?'<span class="ct-badge" style="background:#eef7f1;color:#2d7a4f">已處理 '+esc((x.handled.who||'')+' '+String(x.handled.at||'').slice(5,10))+'</span>':'<span class="ct-badge ct-gone">不用處理</span>')
       +(x.status&&x.kind!=='ask'?'<span style="color:var(--dm)">'+esc(x.status==='Undisposed'?'未回覆':x.status==='NA'?'還沒回驗貨':x.status)+'</span>':'')
@@ -15831,7 +15831,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     // 動作
     h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">';
     if(x.kind==='ask')h+='<button class="btn btn-sm" onclick="ibAskDetail(\''+esc(x.key)+'\')">'+(ibOpen[x.key]&&ibOpen[x.key].msgs?'重抓對話':'看對話')+'</button>';
-    if(['ask','complaint','contact'].includes(x.kind))h+='<button class="btn btn-sm" onclick="ibToggleReply(\''+esc(x.key)+'\')">回覆</button>';
+    if(['ask','complaint','contact','counsel'].includes(x.kind))h+='<button class="btn btn-sm" onclick="ibToggleReply(\''+esc(x.key)+'\')">回覆</button>';
     if(x.kind==='shipiderror')h+='<button class="btn btn-sm" onclick="ibShipIdManual(\''+esc(x.key)+'\')">申請人工處理</button>';
     h+=x.handled?'<button class="btn btn-sm" onclick="ibHandled(\''+esc(x.key)+'\',true)">取消已處理</button>':'<button class="btn btn-sm btn-g" onclick="ibHandled(\''+esc(x.key)+'\')">標記已處理</button>';
     h+='</div>';
@@ -15849,7 +15849,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
       const off=!(IB&&IB.replyEnabled)||closed;
       h+='<div style="margin-top:8px">';
       if(x.kind==='contact'&&x.options&&x.options.list.length)h+='<div style="font-size:12px;margin-bottom:4px"><b>'+esc(x.options.prompt||'請選擇')+'</b> '+x.options.list.map(o=>'<label style="margin-right:10px"><input type="radio" name="ibopt-'+esc(x.key)+'" value="'+esc(o.id)+'"> '+esc(o.text)+'</label>').join('')+'</div>';
-      h+='<textarea id="ibtxt-'+esc(x.key)+'" rows="3" style="width:100%;font-size:13px" placeholder="'+(x.kind==='ask'?'回覆客人（會直接傳到 MOMO 問問）':x.kind==='complaint'?'回覆客訴（PChome 客服會看到）':'回覆 PChome 聯絡單')+'">'+esc(st.draft||'')+'</textarea>'
+      h+='<textarea id="ibtxt-'+esc(x.key)+'" rows="3" style="width:100%;font-size:13px" placeholder="'+(x.kind==='counsel'?'回覆 MOMO 商談（MOMO 客服會看到，500 字內）':x.kind==='ask'?'回覆客人（會直接傳到 MOMO 問問）':x.kind==='complaint'?'回覆客訴（PChome 客服會看到）':'回覆 PChome 聯絡單')+'">'+esc(st.draft||'')+'</textarea>'
         +'<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button class="btn btn-sm btn-g" '+(off?'disabled title="回覆功能還沒開通（等老闆確認）"':'')+' onclick="ibSend(\''+esc(x.key)+'\')">送出</button>'
         +(closed?'<span style="font-size:11px;color:#b45309">PChome 已結案（Closed），不能再回；要補充請到 PChome 後台另開聯絡單。</span>':off?'<span style="font-size:11px;color:#b45309">回覆功能還沒開通，等老闆確認後才能從這裡送；現在請先到平台後台回。</span>':'<span style="font-size:11px;color:var(--dm)">送出前會再問一次</span>')+'</div></div>';
     }
@@ -15863,7 +15863,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     if(!IB&&!ibBusy){ibLoad(false)}
     const items=(IB&&IB.items)||[];
     const cnt=k=>items.filter(x=>todo(x)&&(k==='todo'||x.kind===k)).length;
-    const F=[['todo','待處理',items.filter(todo).length],['ask','MOMO 問問',cnt('ask')],['complaint','PChome 客訴',cnt('complaint')],['contact','PChome 聯絡單',cnt('contact')],['refund','PChome 退貨',cnt('refund')],['shipiderror','單號錯誤',cnt('shipiderror')],['all','全部',items.length]];
+    const F=[['todo','待處理',items.filter(todo).length],['counsel','MOMO 商談/客訴',cnt('counsel')],['ask','MOMO 問問',cnt('ask')],['complaint','PChome 客訴',cnt('complaint')],['contact','PChome 聯絡單',cnt('contact')],['refund','PChome 退貨',cnt('refund')],['shipiderror','單號錯誤',cnt('shipiderror')],['all','全部',items.length]];
     let show=items.filter(x=>ibFilter==='all'?true:ibFilter==='todo'?todo(x):x.kind===ibFilter);
     if(ibOrder)show=items.filter(x=>ord14(x.orderId)===ibOrder);
     const keepScroll=window.scrollY;
@@ -15903,7 +15903,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     let optionIds=[];
     if(x.kind==='contact'&&x.options&&x.options.list.length){const c=document.querySelector('input[name="ibopt-'+k+'"]:checked');if(!c){alert('要先選「'+(x.options.prompt||'選項')+'」');return}optionIds=[+c.value]}
     if(!text&&x.kind!=='contact'){alert('回覆內容是空的');return}
-    if(!confirm('確定送出？這會直接傳到'+(x.kind==='ask'?'MOMO 給客人':'PChome')+'，送了收不回來。\n\n'+text))return;
+    if(!confirm('確定送出？這會直接傳到'+(x.kind==='counsel'?'MOMO 商談':x.kind==='ask'?'MOMO 給客人':'PChome')+'，送了收不回來。\n\n'+text))return;
     try{const r=await fetch(getMomoApi()+'/api/inbox/reply',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:'YES',kind:x.kind,ref:x.ref,key:k,text,optionIds})});const j=await r.json();
       if(j.ok){ibOpen[k]={};x.handled={who:currentUser||'',note:'已回覆',at:new Date().toISOString()};alert('已送出');ibRender();if(typeof logUserAction==='function')logUserAction('客服回覆',(KIND[x.kind]||'')+' '+(x.orderId||'')+'：'+text.slice(0,60))}
       else{const raw=j.error||JSON.stringify(j.detail||j.status);alert('送出失敗：'+(/Already Replied|Invalid Status/i.test(raw)?'平台說這張已經回過或已結案，不能再回':raw))}}catch(e){alert('送出失敗：'+e.message)}
