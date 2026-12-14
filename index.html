@@ -11124,6 +11124,33 @@ const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 const todayStr = () => {const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const isAdmin = () => myRole === 'admin';
 
+/* 完成的人對齊班表（yamusicya 2026-12-14「要知道誰按的 幾點幾分 最好對齊班表」）：
+   登入帳號常是共用的，所以另外看那個時間點班表 shifts/{YYYY-MM}/{DD} 上誰在班。 */
+const _shDay = {};
+function _shKey(ts){ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); }
+function _shNames(day, ts){
+  const d=new Date(ts), hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return Object.keys(day||{}).filter(u=>{ const x=day[u]||{}; return x.start && x.end && x.start<=hm && hm<x.end; });
+}
+function shiftAtText(t){
+  if(t.doneShift) return t.doneShift==='非排班' ? '非排班時間' : '當班：'+t.doneShift;
+  if(!t.doneAt) return '';
+  const k=_shKey(t.doneAt);
+  if(_shDay[k]===undefined){
+    _shDay[k]=null;
+    db.ref('shifts/'+k).once('value').then(s=>{ _shDay[k]=s.val()||{}; try{ render() }catch(e){} }).catch(()=>{ _shDay[k]={}; });
+    return '';
+  }
+  if(_shDay[k]===null) return '';
+  const n=_shNames(_shDay[k], t.doneAt);
+  return n.length ? '當班：'+n.join('、') : '非排班時間';
+}
+async function shiftNowStr(){
+  const ts=Date.now(), k=_shKey(ts);
+  try{ const s=await db.ref('shifts/'+k).once('value'); _shDay[k]=s.val()||{}; }catch(e){ return null; }
+  const n=_shNames(_shDay[k], ts);
+  return n.length ? n.join('、') : '非排班';
+}
 function fmtTime(ts){
   if(!ts) return '';
   const d = new Date(ts), n = new Date();
@@ -11470,7 +11497,7 @@ function noteHTML(t){
   const nList = noteMsgs(t), nN = nList.length;
   const lastMsg = nN ? nList[0] : null;
   const foot = t.done
-    ? '完成：' + esc(t.doneBy||'?') + ' · ' + fmtTime(t.doneAt) + '　新增：' + esc(t.createdBy||'?')
+    ? '完成：' + esc(t.doneBy||'?') + ' · ' + fmtTime(t.doneAt) + (shiftAtText(t) ? '（'+esc(shiftAtText(t))+'）' : '') + '　新增：' + esc(t.createdBy||'?')
     : '新增：' + esc(t.createdBy||'?') + ' · ' + fmtTime(t.createdAt);
 
   return '<div class="'+cls.join(' ')+'" data-id="'+esc(t.id)+'">'
@@ -11639,10 +11666,11 @@ async function toggleDone(id){
   if(!t) return;
   const now = !t.done;
   try{
+    const sh = now ? await shiftNowStr() : null;
     // update 而非 set — 同一張便利貼別人正在編輯內容時不會被互相蓋掉
     await db.ref(PATHS.todos+'/'+id).update(now
-      ? {done:true,  doneBy:me, doneAt: firebase.database.ServerValue.TIMESTAMP}
-      : {done:false, doneBy:null, doneAt:null});
+      ? {done:true,  doneBy:me, doneAt: firebase.database.ServerValue.TIMESTAMP, doneShift: sh}
+      : {done:false, doneBy:null, doneAt:null, doneShift:null});
     logAction(now?'完成':'取消完成', t.title||'');
     if(now){
       delete lastRemind[id];
