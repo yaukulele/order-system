@@ -4840,7 +4840,13 @@ function invSuggest(o){
     return n0.length>=3&&(toks.has(n)||toks.has(n0))&&name.includes(invNorm(it.b).slice(0,4))});
   const rank=it=>{let s=0;const sp=String(o.specs||'')+String(o.product||'');const nn=String(it.n).toUpperCase();
     if(/白|WH/i.test(sp)&&/WH|白/.test(nn))s+=2;if(/黑|BK/i.test(sp)&&/BK|黑/.test(nn))s+=2;if((it.q||0)>0)s+=1;return s};
-  if(exact.length){exact.sort((a,b)=>rank(b)-rank(a));return {lines:[{iid:exact[0].id,qty:parseInt(o.qty)||1}],alts:exact.slice(1,5).map(x=>x.id),src:exact.length>1?'型號對得上（有 '+exact.length+' 個，請確認顏色）':'型號對得上'}}
+  if(exact.length){exact.sort((a,b)=>rank(b)-rank(a));
+    // FP-40 全套組 → 主機＋同色琴架一起扣（STK_KITS，2026-12-16）
+    const kl=stkKitLines(o,exact.map(x=>x.id),_invItems||[]);
+    if(kl){const main=exact.find(x=>kl[0].ids.includes(x.id));const L=[{iid:main.id,qty:parseInt(o.qty)||1}];
+      if(kl[1]){const c=String(main.n).trim().toUpperCase().split(/\s+/).pop();const st=kl[1].ids.map(invFind).find(x=>x&&String(x.n).trim().toUpperCase().split(/\s+/).pop()===c);if(st)L.push({iid:st.id,qty:parseInt(o.qty)||1})}
+      return {lines:L,alts:exact.filter(x=>x!==main&&kl[0].ids.includes(x.id)).slice(0,4).map(x=>x.id),src:kl[1]?'套組：主機＋琴架（請確認顏色）':'型號對得上'}}
+    return {lines:[{iid:exact[0].id,qty:parseInt(o.qty)||1}],alts:exact.slice(1,5).map(x=>x.id),src:exact.length>1?'型號對得上（有 '+exact.length+' 個，請確認顏色）':'型號對得上'}}
   const lab=INV_LABEL[o.platform],from=String(o.date||'').replace(/-/g,'/');
   const cnt={};
   for(const l of (_invLogs||[])){
@@ -5559,6 +5565,32 @@ function stkGuess(o,idx){
   for(const text of [String(o.specs||''),String(o.product||'')])for(const [re,codes] of STK_COLORS){if(!re.test(text))continue;const hit=vs.filter(it=>codes.includes(stkCode(it)));if(hit.length)return hit.map(it=>it.id)}
   return vs.map(it=>it.id);
 }
+/* 套組拆品項（阿淵 2026-12-16）：FP-40「全套組」= 單主機 1 + 同色 FP-40 琴架 1。
+   庫存主機 2、琴架 1 → 全套只有 1 組，第二張全套單要顯示缺貨。
+   只管「系統用型號猜」的單；手動指定過（invMap）的照指定的走（那邊已經設成主機＋琴架兩行）。
+   要加別的套組就在這張表多加一列。momo-integration src/stock-alert.js 有同一份，改這裡那邊也要改。 */
+const STK_KITS=[{model:/FP-?40/i,kit:/全套/,b:'Roland',main:'FP-40',add:'FP-40 琴架'}];
+function stkKitLines(o,ids,items){
+  const text=`${o.product||''} ${o.specs||''}`;const qty=parseInt(o.qty)||1;
+  const byId=id=>items.find(x=>x.id===id);
+  for(const k of STK_KITS){
+    if(!k.model.test(text))continue;
+    const nm=it=>String(it.n||'').trim().toUpperCase();
+    const isAdd=it=>it&&it.b===k.b&&nm(it).startsWith(k.add.toUpperCase());
+    // 單主機也要排除琴架（沒寫顏色時型號猜會把琴架一起算進主機）
+    const mains=ids.filter(id=>{const it=byId(id);return it&&!isAdd(it)});
+    if(!mains.length)return null;
+    const out=[{ids:mains,q:qty}];
+    if(k.kit.test(text)){
+      const col=it=>nm(it).split(/\s+/).pop();
+      const cs=new Set(mains.map(id=>col(byId(id))));
+      const adds=items.filter(it=>isAdd(it)&&cs.has(col(it))).map(it=>it.id);
+      if(adds.length)out.push({ids:adds,q:qty});
+    }
+    return out;
+  }
+  return null;
+}
 function stkConsumer(o){if(!o||o.status==='廠商出')return false;if(o.invDeducted&&!o.invReturned)return false;
   return STK_BADGE.has(o.status)||(o.status===STK_GONE&&String(o.date||'')>=INV_LIVE_DATE)}
 // 回傳 Map(訂單id → {k:'ok'|'short'|'none', parts:[{name,stock,need,where,guess}]})；k='skip' 是選過「不用扣」的（廠商直出、服務費）
@@ -5573,7 +5605,8 @@ function stkCompute(){
     const m=_stkMap[invKey(o)];let lines;
     if(m&&m.txt===invKeyText(o)&&m.skip){res.set(o.id,{k:'skip'});continue}
     if(m&&m.txt===invKeyText(o)&&Array.isArray(m.lines))lines=m.lines.filter(l=>_stkById[l.iid]).map(l=>({ids:expand([l.iid]),q:(parseInt(o.qty)||1)*(Number(l.per)||1),g:false}));
-    else{const ids=stkGuess(o,_stkIdx);lines=ids.length?[{ids:expand(ids),q:parseInt(o.qty)||1,g:true}]:[]}
+    else{const ids=stkGuess(o,_stkIdx);const kl=ids.length?stkKitLines(o,ids,_stkItems):null;
+      lines=kl?kl.map(x=>({ids:expand(x.ids),q:x.q,g:true})):ids.length?[{ids:expand(ids),q:parseInt(o.qty)||1,g:true}]:[]}
     if(!lines.length){res.set(o.id,{k:'none',parts:[]});continue}
     res.set(o.id,{k:'?',parts:[]});
     for(const l of lines){const pk=l.ids.join('+');if(!pools.has(pk))pools.set(pk,[]);pools.get(pk).push({o,l})}
