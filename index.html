@@ -8479,10 +8479,12 @@ async function batchKerry(){
         <div style="font-size:10px;color:var(--dm)">${r.orders.length} 筆${r.mem?'・上次 '+esc(String(r.mem.cai))+' 才'+(memBoxes?'（分 '+memBoxes+' 箱）':''):'・<span style="color:#b91c1c;font-weight:700">沒填過</span>'}</div>
         ${qtyChanged?`<div style="font-size:10px;color:#b45309;font-weight:700">⚠ 這次每單 ${r.per||r.qty} 件，上次是 ${esc(String(r.mem.qty))} 件${memBoxes?`，而且才數記的是分 ${memBoxes} 箱 —— 真的只有 ${memBoxes} 箱再送，不然會多開託運單`:'，確認才數要不要改'}</div>`:''}</td>
         <td style="text-align:center">${r.qty}</td>
-        <td style="padding:6px"><input id="kcai_${i}" type="text" inputmode="decimal" placeholder="5 或 5+3" step="0.1" value="${esc(caiText(r.mem))}" style="width:100%;text-align:right;${r.mem?'':'border-color:#fca5a5;background:#fef2f2'}"></td>
+        <td style="padding:6px"><input id="kcai_${i}" oninput="kBoxRenumber(${i})" type="text" inputmode="decimal" placeholder="5 或 5+3" step="0.1" value="${esc(caiText(r.mem))}" style="width:100%;text-align:right;${r.mem?'':'border-color:#fca5a5;background:#fef2f2'}"></td>
         <td style="padding:6px">${(()=>{const px=[...new Set(r.orders.map(o=>platPrefix(o.platform)).filter(Boolean))];return px.length?`<div style="font-size:10.5px;color:#166534;margin-bottom:2px">會自動加 <b>${esc(px.join('／'))}</b>，不用自己打</div>`:''})()}<input id="knote_${i}" value="${esc(stripPlat((r.mem&&r.mem.note)||''))}" placeholder="留空＝完整品名" style="width:100%">
           ${(!(r.mem&&r.mem.note)&&r.guess)?`<div style="margin-top:3px"><button type="button" class="btn" style="font-size:10px;padding:1px 7px" onclick="useKGuess(${i})">用「${esc(r.guess)}」</button></div>`:''}
-          <label style="display:flex;gap:4px;align-items:center;font-size:10.5px;margin-top:4px;color:#b45309;cursor:pointer"><input type="checkbox" id="kgift_${i}" onchange="kGiftToggle(${i})"> 只寄贈品／部分（才數不記憶）</label></td></tr>`;}).join('')}
+          <label style="display:flex;gap:4px;align-items:center;font-size:10.5px;margin-top:4px;color:#b45309;cursor:pointer"><input type="checkbox" id="kgift_${i}" onchange="kGiftToggle(${i})"> 只寄贈品／部分（才數不記憶）</label></td></tr>
+        <tr><td colspan="4" style="padding:0 8px 8px"><div id="kxb_${i}"></div>
+          <button type="button" class="btn" style="font-size:11px;padding:2px 10px" onclick="kAddBox(${i})" title="同一個商品另外裝一箱：每箱一張託運單、一張標籤，才數跟備註各自填">＋加一箱</button></td></tr>`;}).join('')}
     </table></div>
     ${st.mode==='prod'
       ?`<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="k-autopush" checked> 送完自動壓 MOMO／PChome（大榮貨運＋這次的單號；MOMO 會先押指定配送日＝指送日期再壓已配送；PChome 會先壓「與客約＝出貨日」再壓單號；PChome 自行出貨 SP 的單不壓）</label>`
@@ -8681,15 +8683,52 @@ function kGiftToggle(i){
     if(c&&c.dataset.prev!=null){c.value=c.dataset.prev; c.placeholder='5 或 5+3'}
   }
 }
+/* ＋加一箱（杰哥 2026-12-19：「有些產品會有好幾箱要印好幾張，要有按鈕在底下增加品項自己寫才數跟備註」）
+   原本只能在才數打「5+3」而且整組共用一個備註；這裡每多一箱就多一列，才數、備註各自填。
+   送出時接在上面那格才數的箱子後面（上面打 5+3 再加一箱 2 ＝ 3 箱），每箱一張託運單、一張標籤。
+   備註留空＝沿用上面那格的備註。 */
+function kAddBox(i){
+  const box=document.getElementById('kxb_'+i); if(!box)return;
+  const row=document.createElement('div');
+  row.className='kxb-row';
+  row.style.cssText='display:flex;gap:6px;align-items:center;margin:4px 0;font-size:12px';
+  row.innerHTML=`<span class="kxb-no" style="width:54px;color:var(--dm)"></span>
+    <input class="kxb-cai" type="text" inputmode="decimal" placeholder="才數" style="width:76px;text-align:right;border-color:#fca5a5;background:#fef2f2" oninput="this.style.borderColor='';this.style.background=''">
+    <input class="kxb-note" placeholder="這箱的備註（留空＝跟上面一樣）" style="flex:1;min-width:120px">
+    <button type="button" class="btn" style="font-size:11px;padding:1px 8px" onclick="kDelBox(this,${i})" title="刪掉這箱">✕</button>`;
+  box.appendChild(row); kBoxRenumber(i);
+  const c=row.querySelector('.kxb-cai'); if(c)c.focus();
+}
+function kDelBox(btn,i){const r=btn.closest('.kxb-row'); if(r)r.remove(); kBoxRenumber(i)}
+function kBoxRenumber(i){
+  const el=document.getElementById('kcai_'+i), main=parseCaiBoxes(el?el.value:'');
+  const base=main?main.length:1;
+  document.querySelectorAll('#kxb_'+i+' .kxb-row .kxb-no').forEach((s,k)=>{s.textContent='第 '+(base+k+1)+' 箱'});
+}
+// 讀「＋加一箱」那幾列：回傳 [{cai,note}]；才數沒填或不是數字回 null（呼叫端要擋）
+function kExtraBoxes(i){
+  const out=[];
+  for(const r of document.querySelectorAll('#kxb_'+i+' .kxb-row')){
+    const ci=r.querySelector('.kxb-cai'), b=parseCaiBoxes(ci?ci.value:'');
+    if(!b||b.length!==1)return {bad:ci};
+    out.push({cai:b[0],note:String((r.querySelector('.kxb-note')||{}).value||'').trim()});
+  }
+  return {list:out};
+}
 let _kerryBusy=false;
 async function doKerry(){
   if(_kerryBusy)return;   // 連點兩下不能送兩次（2026-10-11 稽核）
   const groups=_kerryGroups||[], st=_kerryStatus||{};
-  const vals=[], notes=[], gifts=[];
+  const vals=[], notes=[], gifts=[], boxNotes=[];
   for(let i=0;i<groups.length;i++){
     const el=document.getElementById('kcai_'+i), bx=parseCaiBoxes(el?el.value:'');
     if(!bx){alert('「'+groups[i].name+'」的才數還沒填或格式不對（一箱打數字；分箱用 + 隔開，例如 5+3）');if(el)el.focus();return}
-    vals.push(bx); notes.push(String((document.getElementById('knote_'+i)||{}).value||'').trim());
+    const ex=kExtraBoxes(i);
+    if(ex.bad){alert('「'+groups[i].name+'」用「＋加一箱」加的那箱，才數還沒填或不是數字（一箱打一個數字）');ex.bad.focus();return}
+    if(bx.length+ex.list.length>9){alert('「'+groups[i].name+'」最多分 9 箱');return}
+    const mainNote=String((document.getElementById('knote_'+i)||{}).value||'').trim();
+    vals.push(bx.concat(ex.list.map(x=>x.cai))); notes.push(mainNote);
+    boxNotes.push(bx.map(()=>mainNote).concat(ex.list.map(x=>x.note||mainNote)));
     gifts.push(!!(document.getElementById('kgift_'+i)||{}).checked);
     if(gifts[i]&&/^贈品[：:]?\s*$/.test(notes[i])){alert('「'+groups[i].name+'」勾了只寄贈品，備註請寫要寄什麼（例：贈品：鼓椅＋耳機），標籤上會印');const n=document.getElementById('knote_'+i);if(n)n.focus();return}
   }
@@ -8714,7 +8753,7 @@ async function doKerry(){
   const items=[];
   // 一箱一張託運單（件數 1、自己的才數）；分箱的第 2 箱起 orderKey 加 ~b2…，備註最前面標 (1/2)、(2/2)（放後面會被大榮 60 字上限切掉）
   groups.forEach((r,i)=>r.orders.forEach(o=>{const bx=vals[i],n=bx.length;bx.forEach((c,j)=>items.push({orderKey:j?o.id+KBOX+(j+1):o.id,origin,consignee:shipName(o),phone:bestPhone(o),
-    address:o.address||'',pieces:1,volume:c,remark:platPrefix(o.platform)+(n>1?'('+(j+1)+'/'+n+')':'')+(stripPlat(notes[i])||o.product||''),etp,shipDate:_shipDay.replace(/-/g,'')}))}));
+    address:o.address||'',pieces:1,volume:c,remark:platPrefix(o.platform)+(n>1?'('+(j+1)+'/'+n+')':'')+(stripPlat((boxNotes[i]||[])[j]||notes[i])||o.product||''),etp,shipDate:_shipDay.replace(/-/g,'')}))}));
   const _rem=items.filter(it=>kBoxNo(it.orderKey)===1).map(it=>{const o=findO(it.orderKey);return o?isRemoteAddress(o.address):null}).filter(Boolean);
   const _nOrd=new Set(items.map(it=>kBase(it.orderKey))).size;
   const _remTxt=_rem.length?('⚠ 其中 '+_rem.length+' 筆是大榮偏遠／外島地址，會被加收運費！\n\n'):'';
