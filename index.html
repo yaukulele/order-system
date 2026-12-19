@@ -8966,10 +8966,10 @@ function _kerrySlotPicker(){return kSlotGrid('k-slot2',kSlotDefault())}
    改成直接點格子：綠色＝這格空著、要印；灰色＝已經貼掉了。標籤照格子號碼由小到大放，點的格子不夠才換一張新的從第 1 格接著印。
    大榮 A4 的格子順序是「左排上到下 1,2,3、右排上到下 4,5,6」，畫面照實際貼紙的位置排。
    印完會記住這張貼紙還剩哪幾格，同一天下次打開預設就點好那幾格（剩 0 格＝換新的一張，預設全選）。 */
+/* 杰哥 2026-12-19：「這個應該預設空白，我點了才出綠色」→ 每次打開一律全部空白，自己點要印的格子。
+   （原本會帶入上次記住的剩餘格子或預設全選；沒點格子按送出會擋下來提醒，不會亂印） */
 function kSlotDefault(){
-  try{const f=JSON.parse(_kLS('kerryFreeCells')||'null');if(f&&f.d===localDateISO()&&Array.isArray(f.c)&&f.c.length)return f.c}catch(e){}
-  try{const ns=JSON.parse(_kLS('kerryNextSlot')||'null');if(ns&&ns.d===localDateISO()&&ns.s>=1&&ns.s<=6)return [1,2,3,4,5,6].filter(n=>n>=ns.s)}catch(e){}   // 舊版記的「從第幾格」
-  return [1,2,3,4,5,6];
+  return [];
 }
 function kSlotGrid(id,sel,onchg){
   const on=new Set((sel||[]).map(Number));
