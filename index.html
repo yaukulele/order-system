@@ -15419,6 +15419,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '  var cs=document.querySelectorAll("#pages canvas");if(!cs.length)return;',
     '  var doc=null;',
     '  for(var i=0;i<cs.length;i++){var c=cs[i],w=parseFloat(c.style.getPropertyValue("--pw")),h=parseFloat(c.style.getPropertyValue("--ph")),o=w>h?"l":"p";',
+    /* 原檔整頁 A4 算出來可能是 209.9x297.04，比 A4 多 0.04mm 就會多吐一張白紙 → 差 2mm 內一律當剛好 A4 */
+    '   if(Math.abs(w-210)<2&&Math.abs(h-297)<2){w=210;h=297}',
     '   if(!doc)doc=new window.jspdf.jsPDF({unit:"mm",format:[w,h],orientation:o});else doc.addPage([w,h],o);',
     '   doc.addImage(c.toDataURL("image/png"),"PNG",0,0,w,h);}',
     '  location.href=URL.createObjectURL(doc.output("blob"));',
@@ -15529,6 +15531,9 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
        Safari 的超商單改成直接產生排好格子的 PDF（跟「印大榮貼紙格式」鈕同一支），PDF 照實體尺寸印不會跑版。 */
     '   var SAF=/^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i.test(navigator.userAgent);',
     /* 同日店員：「我要能選第幾格」→ Safari 不自動開 PDF，先停在這裡讓人點格子，再按「印大榮貼紙格式」 */
+    /* 同日杰哥 Safari 預覽「變成四頁 有兩頁白的」：整頁 A4 原檔 + Safari 自己的邊界／頁首頁尾 → 每頁溢出一張白紙。
+       整頁原檔（MULTI 或照原檔印）一律直接開成 PDF（每頁剛好 A4、沒有網址頁尾），再 Cmd/Ctrl + P */
+    '   if(!KM&&(MULTI||NOCROP)&&window.jspdf){say("已排成原檔 A4（共 "+pages.children.length+" 頁），開出 PDF 後按 Cmd/Ctrl + P、縮放 100% 列印");setTimeout(cleanPdf,200);return}',
     '   if(KM&&SAF){say("Safari：先點上面要印在第幾格（綠色＝要印），再按咖啡色「印大榮貼紙格式」，開出 PDF 後 Cmd + P、縮放 100% 列印");var kb=document.getElementById("kprint");kb.style.outline="3px solid #f59e0b";kb.style.fontWeight="800";return}',
     '   if(KM){say("先點上面要印在第幾格（綠色＝要印），點好按 Ctrl/Cmd + P 列印");return}',
     '   setTimeout(function(){try{window.print()}catch(e){}},400);',
