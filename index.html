@@ -15425,7 +15425,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '  var keep=comps.filter(function(q){return q.ink>=bestInk*0.25}).sort(function(a,b){return (a.b[1]-b.b[1])||(a.b[0]-b.b[0])});',
     '  if(!keep.length)keep=[{b:null}];',
     /* 同日阿淵：「應該要是兩張（第一張上下各一單）」「最上面的白邊不見了」→ 一頁裡有兩張以上的單＝原檔就是排好的 A4，整頁照原樣印（不裁、不拆） */
-    '  if(keep.length>1){MULTI=true;return [c]}',
+    /* 超商（KM）是一張一張排進大榮貼紙格子 → 多張就各自裁成一張；第三方（非 KM）才整頁照原檔 */
+    '  if(keep.length>1&&!KM){MULTI=true;return [c]}',
     '  return keep.map(function(q){var best=q.b,x0=GX0,y0=GY0,x1=GX1,y1=GY1;',
     '  if(best){x0=Math.max(x0,best[0]*G);y0=Math.max(y0,best[1]*G);x1=Math.min(x1,(best[2]+1)*G-1);y1=Math.min(y1,(best[3]+1)*G-1);',
     /* 在擦過線的墨點圖上收緊到真正的墨，再往外 3mm 內找標籤自己的實線外框（原圖），有就連框一起留 */
@@ -15499,6 +15500,10 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     /* 印完記住這張貼紙還剩哪幾格（跟大榮共用），下一次預設就點好 */
     'window.addEventListener("afterprint",function(){if(!KM||!KFREE)return;try{var _o=window.opener;if(_o&&_o._kLS&&_o.localDateISO)_o._kLS("kerryFreeCells",JSON.stringify({d:_o.localDateISO(),c:KFREE.length?KFREE:[1,2,3,4,5,6]}))}catch(e){}});',
     'if(KM)document.body.className="km";',
+    /* 2026-12-21 阿淵「超商印單的也壞掉了」：12/19 起格子預設全空白，沒點格子就按列印 → 只印 #kp（空的）＝一張白紙。
+       沒選格子時改印標籤本身（照原尺寸），並提醒要印在大榮貼紙上就先點格子 */
+    'window.addEventListener("beforeprint",function(){if(!KM)return;var none=!KSEL.length||!document.querySelector("#kp img");document.body.className=none?"":"km";if(none)say("沒點格子 → 照標籤原尺寸印。要印在大榮貼紙上，先點上面第幾格（綠色＝要印）再列印")});',
+    'window.addEventListener("afterprint",function(){if(KM)document.body.className="km"});',
     'function kSheetPdf(){',
     ' try{if(!window.jspdf||!window.jspdf.jsPDF){say("PDF 產生元件沒載進來（網路被擋？）");return}',
     '  var cs=[].slice.call(document.querySelectorAll("#pages canvas"));if(!cs.length)return;',
