@@ -410,6 +410,8 @@ a.act{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .cust-dup{color:#b91c1c;background:#fef2f2;border:1px solid #f87171}
 .cust-old{color:#166534;background:#f0fdf4;border:1px solid #86efac}
 .ct-badge.line-on{color:#fff;background:#06c755;border:none;font-size:8px;font-weight:700;padding:0 3px;line-height:12px;border-radius:3px;letter-spacing:.2px}
+.ct-badge.line-add{color:#06c755;background:#fff;border:1px dashed #06c755;font-size:8px;font-weight:700;padding:0 3px;line-height:11px;border-radius:3px;letter-spacing:.2px;cursor:pointer;opacity:.75}
+.ct-badge.line-add:hover{opacity:1}
 .cust-twin{color:#475569;background:#f1f5f9;border:1px solid #cbd5e1}
 .cust-wrap .ct-badge{margin-left:4px}
 /* PChome 預購單 —— 預購出貨日（藍色：不是警示，是「那天前記得壓單」） */
@@ -4337,7 +4339,7 @@ function prepareOrderRow(o,opts){
   // MOMO 平台實際狀態（唯讀同步來的）＋ 跟本機狀態對不上的標記
   const momoBadge=platformLiveBadge(o)+momoFlagBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o)+(window.inboxOrderBadge?window.inboxOrderBadge(o):'');
   const momoDiff=platformDiffBadge(o);
-  const custBadge=custRepeatBadge(o)+lineBadge(o);
+  const custBadge=custRepeatBadge(o)+(lineBadge(o)||lineBindBadge(o));
   return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,custBadge,momoBadge,momoDiff};
 }
 // 從地址抽「縣市 + 區」簡化字串 — 第一頁就能看出大概在哪
@@ -6457,7 +6459,7 @@ function eaLineBtnHTML(o){
   const withImg=cat.map((it,i)=>({it,i})).filter(x=>x.it.img);
   const groups=new Map();withImg.forEach(x=>{const k=x.it.name;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
   const rows=withImg.map(x=>[x]).map(g=>`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${g.map(({it,i})=>`<button type="button" ${linked?'':'disabled'} onclick="lineAddonQuick('${oid}',${i},this)" style="flex:0 1 320px;display:flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid #06c755;border-radius:8px;background:#f0fdf4;cursor:pointer;text-align:left;${linked?'':off}" title="點了確認一次就用 LINE 傳給客人"><span style="width:34px;height:34px;flex:none;border-radius:4px;background:#eee center/cover no-repeat;background-image:url('${esc(it.img)}')"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:#14532d">${esc(it.name)}</span><span style="display:block;font-size:15px;font-weight:800;color:#06c755">${(it.opts&&it.opts.length)?it.opts.map(o=>esc(o.name)).join('／'):'$'+(Number(it.price)||0).toLocaleString()}</span></span><span class="lq-tag" style="font-size:10px;color:#06c755;font-weight:700;white-space:nowrap">LINE 傳</span></button>`).join('')}</div>`).join('');
-  return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd)"><div style="font-size:10px;font-weight:700;color:var(--dm);margin-bottom:4px;display:flex;justify-content:space-between"><span>LINE 直接傳加購卡給客人（點一下變紅，3 秒內再點一下才傳）${linked?'':'— 這位客人還沒在 LINE 對上，傳不了'}</span><a href="javascript:void(0)" onclick="openLineAddon('${oid}')" style="color:#1657b5;font-weight:700;${linked?'':'pointer-events:none;opacity:.5'}">一次傳多個／改文字</a></div>${rows||'<div style="font-size:11px;color:var(--dm);margin-bottom:6px">還沒有放圖的品項，到「品項設定」放圖後這裡就會出現。</div>'}<div>${pay}</div></div>`;
+  return `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--bd)"><div style="font-size:10px;font-weight:700;color:var(--dm);margin-bottom:4px;display:flex;justify-content:space-between"><span>LINE 直接傳加購卡給客人（點一下變紅，3 秒內再點一下才傳）${linked?'':'— 這位客人還沒在 LINE 對上，傳不了 <a href="javascript:void(0)" onclick="openLineBind(\''+oid+'\')" style="color:#06c755;font-weight:800">→ 綁 LINE</a>'}</span><a href="javascript:void(0)" onclick="openLineAddon('${oid}')" style="color:#1657b5;font-weight:700;${linked?'':'pointer-events:none;opacity:.5'}">一次傳多個／改文字</a></div>${rows||'<div style="font-size:11px;color:var(--dm);margin-bottom:6px">還沒有放圖的品項，到「品項設定」放圖後這裡就會出現。</div>'}<div>${pay}</div></div>`;
 }
 function _lineAddonText(o){const first=String(o.name||'').trim();return (first?first+' 您好，':'您好，')+'這邊是 YA! 玩音樂。您訂的「'+String(o.product||'').replace(/【[^】]*】/g,'').trim().slice(0,30)+'」出貨前可以一起加購下面這個配件，跟您的商品一起送過去。有需要直接按卡片下面的「我要加購這個」，或回覆這裡就可以，謝謝！'}
 async function lineAddonQuick(oid,idx,btn){
@@ -6562,6 +6564,43 @@ async function _linePaySend(oid){
   }catch(e){btn.disabled=false;btn.textContent='傳出去';alert('傳送失敗：'+e.message)}
 }
 const LINE_ADDON_API='https://yamusic.com.tw/api/ordersys/line-addon';
+/* 撈單「綁 LINE」（2026-12-21 杰哥：客人明明有加 LINE 卻沒亮 — 例：廖勝能，單號是店員貼截圖給他的，系統對不上）
+   沒亮 LINE 的單名字旁有灰框「+LINE」→ 列最近 7 天在兩個官方 LINE 聊過的客人（官網 line_ai_drafts＋line_ec_customers）
+   電話／名字／單號像的排最前面 → 點一下綁定（官網寫 line_ec_customers.order_no，match_how=staff，再寫 /lineLinked）*/
+const LINE_CAND_API='https://yamusic.com.tw/api/ordersys/line-candidates',LINE_BIND_API='https://yamusic.com.tw/api/ordersys/line-bind';
+function lineBindBadge(o){
+  if(!o||!o.orderNo||['已取消','已完成','線下完'].includes(o.status))return '';
+  return `<span class="ct-badge line-add" onclick="event.stopPropagation();openLineBind('${esc(o.id||'')}')" title="客人有加官方 LINE 但系統沒對上？點這裡從最近聊過的客人裡挑一位綁定">+LINE</span>`;
+}
+let _lbRows=[];
+async function openLineBind(oid,days){
+  const o=findO(oid);if(!o)return;if(!o.orderNo){alert('這筆沒有單號，先填單號才能綁 LINE');return}
+  days=days||7;
+  _addonOverlay(`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><h3 style="margin:0 0 2px">綁 LINE：${esc(o.name||'')}</h3><div style="font-size:11px;color:var(--dm)">${esc(String(o.product||'').slice(0,40))}｜電話 ${esc(o.realPhone||o.phone||'-')}<br>最近 ${days} 天在官方 LINE 聊過的客人，挑出是這位的那個（名字／電話像的排前面）</div></div><button type="button" onclick="document.getElementById('addon-ov').remove()" style="border:none;background:none;font-size:20px;cursor:pointer;color:var(--dm)">×</button></div><input id="lb-q" placeholder="搜尋 LINE 名字／聊天內容" oninput="_lbRender('${esc(oid)}')" style="width:100%;margin:10px 0 8px;padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font-size:13px;box-sizing:border-box"><div id="lb-list" style="font-size:12px;color:var(--dm)">讀取中…</div>`);
+  try{const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
+    const r=await fetch(LINE_CAND_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:o.orderNo,name:o.name||'',phone:o.realPhone||o.phone||'',days})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    _lbRows=j.rows||[];_lbRender(oid,days);
+  }catch(e){const el=document.getElementById('lb-list');if(el)el.innerHTML='<span style="color:#dc2626">讀不到 LINE 名單：'+esc(e.message)+'</span>'}
+}
+function _lbRender(oid,days){
+  const el=document.getElementById('lb-list');if(!el)return;const q=(document.getElementById('lb-q')||{}).value||'';
+  const rows=_lbRows.filter(x=>!q||(x.name+' '+(x.nick||'')+' '+(x.last||'')).toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML=(rows.length?rows.map((x,i)=>`<div onclick="_lbPick('${esc(oid)}',${_lbRows.indexOf(x)})" style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid ${x.score>=60?'#06c755':'var(--bd)'};background:${x.score>=60?'#f0fdf4':'var(--sf)'};border-radius:8px;margin-bottom:6px;cursor:pointer"><span style="flex:none;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:${x.acct==='dade'?'#fef3c7':'#e0f2fe'};color:${x.acct==='dade'?'#92400e':'#075985'}">${esc(x.acctName)}</span><span style="flex:1;min-width:0"><span style="font-weight:700;color:var(--tx,#222);font-size:13px">${esc(x.name||'(沒名字)')}</span>${x.nick?` <span style="font-size:11px;color:var(--dm)">暱稱 ${esc(x.nick)}</span>`:''}${x.why?` <span style="font-size:11px;font-weight:700;color:#06c755">${esc(x.why)}</span>`:''}<span style="display:block;font-size:11px;color:var(--dm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.at||'')}　${esc(x.last||'')}</span>${x.linked&&x.linked!==_lbOrderNo(oid)?`<span style="display:block;font-size:10px;color:#b45309">目前綁的是另一張單 ${esc(x.linked)}，改綁會換成這張</span>`:''}${x.linked&&x.linked===_lbOrderNo(oid)?'<span style="display:block;font-size:10px;color:#06c755">已經綁這張了</span>':''}</span></div>`).join(''):'<div style="padding:10px;color:var(--dm)">沒有符合的客人</div>')
+   +`<div style="font-size:11px;color:var(--dm);margin-top:6px">找不到？${(days||7)<30?`<a href="javascript:void(0)" onclick="openLineBind('${esc(oid)}',30)" style="color:#06c755;font-weight:700">看最近 30 天</a>，或`:''}請客人在 LINE 傳訂單編號或電話，系統會自動對上。</div>`;
+}
+function _lbOrderNo(oid){const o=findO(oid);return o?o.orderNo:''}
+async function _lbPick(oid,i){
+  const o=findO(oid),x=_lbRows[i];if(!o||!x)return;
+  if(!confirm(`把這筆單綁到 LINE「${x.name||'-'}」（${x.acctName}）？\n\n綁好之後撈單會亮 LINE，可以用 LINE 傳加購卡／轉帳資訊，出貨也能自動傳單號。`))return;
+  try{const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
+    const r=await fetch(LINE_BIND_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:o.orderNo,uid:x.uid,name:o.name||'',phone:o.realPhone||'',by:currentUser||''})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    _lineLinked[o.orderNo]={orderNo:o.orderNo,acct:j.acct||x.acct,lineName:j.lineName||x.name||'',nick:x.nick||'',at:new Date().toLocaleString('zh-TW',{hour12:false})};
+    logActivity(o,'綁 LINE：'+(x.name||'-')+'（'+x.acctName+'）');saveOne(o);
+    document.getElementById('addon-ov').remove();try{renderList()}catch(e){}showToast('已綁定 LINE');
+  }catch(e){alert('綁定失敗：'+e.message)}
+}
 async function _lineAddonSend(oid){
   const o=findO(oid);if(!o)return;const cat=addonCatalog();
   const picked=[...document.querySelectorAll('.la-cb:checked')].map(c=>cat[+c.value]).filter(Boolean);
