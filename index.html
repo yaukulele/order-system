@@ -2136,7 +2136,12 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
    舊寫法 JSON.stringify 後只把雙引號換成 &quot; 也不安全 —— & 沒跳脫，名字裡寫 &quot; 會被解回 "。
    正解＝先 JSON.stringify（JS 字串跳脫）再整段 esc（HTML 屬性跳脫），呼叫時外面不要再加引號。 */
 function jsArg(v){return esc(JSON.stringify(v===undefined?null:v))}
-function phoneTel(p){if(!p)return'';const s=String(p).trim();if(!s)return'';const safe=esc(s);const m=s.match(/^(\+?\d+)((?:#\d+)+)$/);const href=m?`tel:${m[1]}${m[2].replace(/#/g,',')}`:`tel:${s.replace(/[^\d+]/g,'')}`;const extDesc=m?m[2].replace(/^#/,'').split('#').join(' → '):'';return `<a href="${href}" class="tel-link" title="${m?'代撥：撥打總機後自動送出 '+extDesc:'撥打 '+safe}" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">${safe}</a>`}
+/* 一格裡寫兩支電話（0918112441/0983537475）→ 拆開，各自能撥、各自能複製（阿淵 2026-12-21 呂學臨單）。
+   只拆 / ／ 、 , ， ; ；——代撥號的 # 分機不拆。 */
+function splitPhones(p){const s=String(p||'').trim();if(!s)return[];return s.split(/\s*[\/／、,，;；]\s*/).map(x=>x.trim()).filter(Boolean)}
+function phoneTelCopy(p,label){return splitPhones(p).map(x=>`<span style="white-space:nowrap">${phoneTel1(x)}${copyBtn(x,label)}</span>`).join(' ')}
+function phoneTel(p){const parts=splitPhones(p);return parts.length>1?parts.map(phoneTel1).join(' / '):phoneTel1(p)}
+function phoneTel1(p){if(!p)return'';const s=String(p).trim();if(!s)return'';const safe=esc(s);const m=s.match(/^(\+?\d+)((?:#\d+)+)$/);const href=m?`tel:${m[1]}${m[2].replace(/#/g,',')}`:`tel:${s.replace(/[^\d+]/g,'')}`;const extDesc=m?m[2].replace(/^#/,'').split('#').join(' → '):'';return `<a href="${href}" class="tel-link" title="${m?'代撥：撥打總機後自動送出 '+extDesc:'撥打 '+safe}" style="color:inherit;text-decoration:none;border-bottom:1px dashed currentColor">${safe}</a>`}
 // PC 後台「看電話」貼上格式 0928000899,576-0647 → 0928000899#5760647#1（代撥 + 分機 + 自動選 1）
 // 只在 paste 觸發、不在每個 keystroke：避免用戶逐字打字時被中段格式化（例如先打 0928000899,57 就被吃掉）
 function formatDispatchPhone(el){const s=(el.value||'').trim();const m=s.match(/^(\d+)\s*[,，]\s*(\d[\d-]*\d)\s*$/);if(m)el.value=m[1]+'#'+m[2].replace(/-/g,'')+'#1'}
@@ -4239,10 +4244,32 @@ authReady.then(()=>{db.ref('lineLinked').on('value',s=>{const v=s.val()||{},m={}
 let _orderLoss={},_orderLossT=0;
 authReady.then(()=>{db.ref('orderLoss').on('value',s=>{_orderLoss=s.val()||{};clearTimeout(_orderLossT);_orderLossT=setTimeout(()=>{try{renderList()}catch(e){}},300)},()=>{})});
 function lossBadge(o){return (o&&_orderLoss[o.id])?'<span title="這張單虧錢" style="font-size:9px;font-weight:700;color:#fff;background:#dc2626;border-radius:3px;padding:0 4px;margin-left:5px;line-height:15px;display:inline-block;vertical-align:middle;flex-shrink:0">虧</span>':''}
+/* 同一位客人的其他單（拿來看 LINE 有沒有對上）。阿淵 2026-12-21：姓名或電話寫兩個（呂學臨/呂科凜、0918112441/0983537475），
+   只要其中一個對上就算同一位。原本 customerKey 拿整串電話比，拆開的那張就對不到。
+   規則：任一支電話（後 9 碼，代撥 # 不算）一樣 → 同一位；或任一個名字一樣＋地址前 8 字一樣 → 同一位。只同名不同地址不算（怕同名）。 */
+let _lsIdx=null,_lsSig='';
+function _lsPhones(x){const out=[];for(const v of [x.realPhone,x.phone]){for(const p of splitPhones(v)){if(p.includes('#')||p.startsWith('0971191888'))continue;const d=p.replace(/\D/g,'');if(d.length>=9)out.push(d.slice(-9))}}return out}
+function _lsNames(x){return String(x.name||'').split(/\s*[\/／、,，&＆]\s*/).map(n=>n.replace(/\s+/g,'')).filter(n=>n.length>=2&&!/^\(|無姓名/.test(n))}
+function _lineSibs(o){
+  const base=(_custIndex().byKey.get(customerKey(o))||[]);
+  const sig=Object.keys(_lineLinked).length+'|'+orders.length+'|'+Math.floor(Date.now()/5000);
+  if(!_lsIdx||_lsSig!==sig){
+    _lsSig=sig;_lsIdx={ph:new Map(),nm:new Map()};
+    for(const y of orders){if(!y||!y.orderNo||!_lineLinked[y.orderNo])continue;
+      for(const d of _lsPhones(y))(_lsIdx.ph.get(d)||_lsIdx.ph.set(d,[]).get(d)).push(y);
+      const a=(y.address||'').replace(/\s+/g,'').slice(0,8);
+      for(const n of _lsNames(y))(_lsIdx.nm.get(n)||_lsIdx.nm.set(n,[]).get(n)).push({y,a})}
+  }
+  const extra=[];
+  for(const d of _lsPhones(o))for(const y of (_lsIdx.ph.get(d)||[]))extra.push(y);
+  const a=(o.address||'').replace(/\s+/g,'').slice(0,8);
+  if(a)for(const n of _lsNames(o))for(const z of (_lsIdx.nm.get(n)||[]))if(z.a===a)extra.push(z.y);
+  return extra.length?base.concat(extra):base;
+}
 function lineBadge(o){
   if(!o)return '';
   let x=o.orderNo&&_lineLinked[o.orderNo],via='';
-  if(!x&&o.name){try{const sib=(_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo]);if(sib){x=_lineLinked[sib.orderNo];via='\n（同一位客人另一筆單 '+fmtD(sib.date)+' 對上的）'}}catch(e){}}
+  if(!x&&o.name){try{const sib=_lineSibs(o).find(y=>y.orderNo&&_lineLinked[y.orderNo]);if(sib){x=_lineLinked[sib.orderNo];via='\n（同一位客人另一筆單 '+fmtD(sib.date)+' 對上的）'}}catch(e){}}
   if(!x)return '';
   const acct=x.acct==='dade'?'大德店':'電商客服';
   return `<span class="ct-badge line-on" style="cursor:pointer" onclick="event.stopPropagation();openLineQuick('${esc(o.id||'')}')" title="${esc('點一下：不用進編輯，直接用 LINE 傳加購卡／轉帳資訊\n已加官方 LINE（'+acct+'）\nLINE 名字：'+(x.lineName||'-')+'\n聊天室暱稱：'+(x.nick||'-')+'\n對上時間：'+(x.at||'-')+via)}">LINE</span>`;
@@ -5862,7 +5889,7 @@ ${installPill}
 ${addonPill}
 ${r.addrAttrs.length?`<span class="qty-pill" style="color:var(--dm);font-size:10px">🏠 ${r.addrAttrs.join('+')}</span>`:''}
 </div>
-${r.ph?`<div class="ord-card-phone">📞 ${phoneTel(r.ph)}${copyBtn(r.ph,'電話')}${o.realPhone?`<span class="real-ph">📱 ${phoneTel(o.realPhone)}</span>${copyBtn(o.realPhone,'手機')}`:''}</div>`:''}
+${r.ph?`<div class="ord-card-phone">📞 ${phoneTelCopy(r.ph,'電話')}${o.realPhone?`<span class="real-ph">📱 ${phoneTelCopy(o.realPhone,'手機')}</span>`:''}</div>`:''}
 ${o.address?`<div class="ord-card-addr">📍 ${mapsLink(o.address)}${copyBtn(o.address,'地址')}</div>`:''}
 ${r.noteShort?`<div class="ord-card-note">${esc(r.noteShort)}</div>`:''}
 <div class="ord-card-actions">
@@ -6491,7 +6518,7 @@ async function _acSave(){const list=_acEdit.map(x=>({name:String(x.name||'').tri
   try{await db.ref('addonCatalog').set(list);await logUserAction('addon-catalog','加購品項設定：'+list.map(x=>x.name+' $'+x.price).join('、'));document.getElementById('addon-ov').remove();showToast('加購品項已儲存')}catch(e){alert('儲存失敗：'+e.message)}}
 function openLineAddon(oid){
   const o=findO(oid);if(!o)return;const x=o.orderNo&&_lineLinked[o.orderNo];
-  const ln=x||(()=>{try{const sib=(_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo]);return sib?_lineLinked[sib.orderNo]:null}catch(e){return null}})();
+  const ln=x||(()=>{try{const sib=_lineSibs(o).find(y=>y.orderNo&&_lineLinked[y.orderNo]);return sib?_lineLinked[sib.orderNo]:null}catch(e){return null}})();
   if(!ln){alert('這位客人還沒在官方 LINE 對上訂單，傳不了');return}
   const cat=addonCatalog();
   const rows=cat.map((it,i)=>`<label style="display:flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer;${it.img?'':'opacity:.45'}"><input type="checkbox" class="la-cb" value="${i}" ${it.img?'':'disabled'}><div style="width:44px;height:44px;flex:none;border-radius:6px;border:1px solid var(--bd);background:#f6f6f6 center/cover no-repeat;${it.img?`background-image:url('${esc(it.img)}')`:''}"></div><span style="flex:1">${esc(it.name)}${it.img?'':'（還沒放圖）'}${it.desc?`<div style="font-size:10px;color:var(--dm)">${esc(it.desc)}</div>`:''}</span><span style="color:var(--dm)">$${(Number(it.price)||0).toLocaleString()}</span></label>`).join('');
@@ -6502,7 +6529,7 @@ ${rows}<label style="font-size:11px;font-weight:700;color:var(--dm);display:bloc
 <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="la-show-price" checked>小卡上顯示加購價</label>
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" onclick="document.getElementById('addon-ov').remove()">取消</button><button type="button" id="la-send" class="btn" style="background:#06c755;color:#fff;border-color:#06c755" onclick="_lineAddonSend('${esc(oid)}')">傳出去</button></div>`);
 }
-function _lineLinkedNo(o){if(o.orderNo&&_lineLinked[o.orderNo])return o.orderNo;try{return ((_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo||''}catch(e){return ''}}
+function _lineLinkedNo(o){if(o.orderNo&&_lineLinked[o.orderNo])return o.orderNo;try{return (_lineSibs(o).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo||''}catch(e){return ''}}
 /* LINE 傳轉帳資訊（2026-12-12 杰哥）：安裝費＋加購費還沒收的合計，帳號由官網收款設定帶（撈單不寫帳號） */
 function openLinePay(oid){
   const o=findO(oid);if(!o)return;const ln=_lineLinkedNo(o);if(!ln){alert('這位客人還沒在官方 LINE 對上訂單，傳不了');return}
@@ -6544,7 +6571,7 @@ async function _lineAddonSend(oid){
   const btn=document.getElementById('la-send');btn.disabled=true;btn.textContent='傳送中…';
   try{
     const cfg=(await db.ref('lineAddonCfg').once('value')).val()||{};
-    const ln=o.orderNo&&_lineLinked[o.orderNo]?o.orderNo:((_custIndex().byKey.get(customerKey(o))||[]).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo;
+    const ln=o.orderNo&&_lineLinked[o.orderNo]?o.orderNo:(_lineSibs(o).find(y=>y.orderNo&&_lineLinked[y.orderNo])||{}).orderNo;
     const r=await fetch(LINE_ADDON_API,{method:'POST',headers:{'Content-Type':'application/json','X-Key':cfg.key||''},body:JSON.stringify({orderNo:ln,orderKey:o.id,curOrderNo:o.orderNo||'',text,items,by:currentUser||''})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
@@ -9873,7 +9900,7 @@ function _regionCard(o){
 <div class="ord-card-prod" onclick="openEdit('${oid}')" style="cursor:pointer">${r.ps.specs?`<span class="spec-pill" style="margin-right:6px">${esc(r.ps.specs)}</span>`:''}${escWithHL(r.ps.name||o.product||'')}${stockBadge(o)}${lossBadge(o)}</div>
 <div class="ord-card-meta"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" style="min-height:30px" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o)}${r.momoBadge||''}${r.momoDiff||''}${instPill}${addonPill}</div>
 ${o.address?`<div class="ord-card-addr">📍 ${mapsLink(o.address)}${copyBtn(o.address,'地址')}</div>`:''}
-${r.ph?`<div class="ord-card-phone">📞 ${phoneTel(r.ph)}${copyBtn(r.ph,'電話')}${o.realPhone?`<span class="real-ph">📱 ${phoneTel(o.realPhone)}</span>${copyBtn(o.realPhone,'手機')}`:''}</div>`:''}
+${r.ph?`<div class="ord-card-phone">📞 ${phoneTelCopy(r.ph,'電話')}${o.realPhone?`<span class="real-ph">📱 ${phoneTelCopy(o.realPhone,'手機')}</span>`:''}</div>`:''}
 ${r.noteShort?`<div class="ord-card-note">${esc(r.noteShort)}</div>`:''}
 <div class="ord-card-actions">${a.addrAck||''}${a.instPaid||''}${a.addonPaid||''}${a.quickAddInstall||''}${a.quickAddAddon||''}${a.prodLink||''}${a.edit}${a.copy}${a.cam}</div>
 </div>`;
