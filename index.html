@@ -4211,7 +4211,7 @@ function ctState(o){
   if(!o)return '';
   if(o.platform!=='MO'&&o.platform!=='MO3')return '';
   if(_CT_DONE.includes(o.status))return '';
-  if(o.scmDelyDate)return 'dated';
+  if(scmDateEff(o))return 'dated';
   if(o.momoContacted)return 'called';
   return 'none';
 }
@@ -4326,7 +4326,7 @@ function prepareOrderRow(o,opts){
     remoteBadge=`<span style="font-size:9px;color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:3px;padding:1px 5px;font-weight:700;white-space:nowrap;vertical-align:middle" title="大榮${isl?'外島':'偏遠'}地區・必須加運費 — 命中：${esc(why.trim())}">${isl?'外島':'偏遠'}</span>`;
   }
   // MOMO 約配訂單「已回押指定配送日」→ 特殊紫色標記 + 標注配送日（尚未出貨/結案前才亮）
-  const scmDate=o.scmDelyDate||'';
+  const scmDate=scmDateEff(o);
   const scmActive=!!scmDate&&!['已出貨','已完成','線下完','已取消','轉線下'].includes(o.status);
   // MOMO 配送聯絡三態徽章（杰哥要求每筆明確顯示）：確認指配日 / 已電聯待指配 / 尚未電聯。
   // 沿用 scmBadge 欄位 → 列表桌面/手機卡片/區域卡片三處自動帶到；只在 MOMO/三方且尚未出貨/結案的單顯示。
@@ -5435,8 +5435,10 @@ function needsDeliverAction(o){if(!o)return false;if(!['MO','MO3','PC'].includes
   return !_DELIVER_DONE.includes(o.status||'')} // 線上清單載入前先用本機狀態墊著
 // MOMO 兩類：已壓/未壓 指定配送日（都只看「進行中」— 已出貨/結案就不分類了）
 const _SCM_TERMINAL=['已出貨','已完成','線下完','已取消','轉線下'];
-function isScmFiled(o){return !!o&&o.platform==='MO'&&!!o.scmDelyDate&&!_SCM_TERMINAL.includes(o.status||'')}
-function isScmUnfiled(o){return !!o&&o.platform==='MO'&&!o.scmDelyDate&&!_SCM_TERMINAL.includes(o.status||'')}
+// 指定配送日：本機有記就用本機；本機漏記但平台已壓（MOMO 後台直接壓的）也算有壓（2026-12-21 吳婉伶 平台指配01/31 卻被分在未壓）
+function scmDateEff(o){if(!o)return '';if(o.scmDelyDate)return String(o.scmDelyDate);try{const L=momoLiveOf(o);if(L&&!L.gone&&L.st==='已確認指定配送日'&&L.scm)return L.scm.replace(/-/g,'/')}catch(e){}return ''}
+function isScmFiled(o){return !!o&&o.platform==='MO'&&!!scmDateEff(o)&&!_SCM_TERMINAL.includes(o.status||'')}
+function isScmUnfiled(o){return !!o&&o.platform==='MO'&&!scmDateEff(o)&&!_SCM_TERMINAL.includes(o.status||'')}
 function _pickOrderNo(o){if(!o||typeof o!=='object')return '';
   for(const k of ['completeOrderNo','orderNo','OrderId','Id','ORDER_NO','order_no','ORDERNO'])if(o[k])return String(o[k]).trim();
   for(const k in o){const v=o[k];if(typeof v==='string'&&/^\d{12,}(-\d+)*$/.test(v.trim()))return v.trim()}return ''}
