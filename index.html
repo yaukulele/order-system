@@ -15323,7 +15323,7 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     'canvas:last-child{page-break-after:auto}}',
     '</style></head><body>',
     /* #fill 是給主頁那邊回填完之後寫進來的（獨立一格，不會被解碼進度的訊息蓋掉） */
-    '<div id="bar"><span id="msg">解開標籤中…</span><span id="pw"></span><span id="fill" style="color:#1a7f37;font-weight:600"></span><button id="cleanpdf" style="display:none;background:#1a7f37">印乾淨 PDF（沒有網址頁尾）</button><span id="ksheet" style="display:none;align-items:center;gap:6px;border-left:1px solid #ddd9cf;padding-left:10px">大榮貼紙 A4 印在第幾格：<span id="kcells" style="display:inline-grid;grid-template-columns:34px 34px;grid-template-rows:repeat(3,20px);grid-auto-flow:column;gap:2px"></span><button id="kdir" style="background:#475569">方向：直的</button><button id="kprint" style="background:#b45309">印大榮貼紙格式</button></span><button id="back">← 回系統</button></div><div id="pages"></div><div id="kp"></div>',
+    '<div id="bar"><span id="msg">解開標籤中…</span><span id="pw"></span><span id="fill" style="color:#1a7f37;font-weight:600"></span><button id="cleanpdf" style="display:none;background:#1a7f37">印乾淨 PDF（沒有網址頁尾）</button><span id="ksheet" style="display:none;align-items:center;gap:6px;border-left:1px solid #ddd9cf;padding-left:10px">大榮貼紙 A4 印在第幾格：<span id="kcells" style="display:inline-grid;grid-template-columns:34px 34px;grid-template-rows:repeat(3,20px);grid-auto-flow:column;gap:2px"></span><button id="kdir" style="background:#475569">方向：直的</button><button id="kprint" style="background:#b45309">印大榮貼紙格式</button></span><button id="nocrop" style="background:#64748b">照原檔印（不裁白邊）</button><button id="back">← 回系統</button></div><div id="pages"></div><div id="kp"></div>',
     '<script src="' + PDFJS + 'pdf.min.js"><' + '/script>',
     '<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><' + '/script>',
     '<script>',
@@ -15385,6 +15385,8 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     '  var GX0=x0,GY0=y0,GX1=x1,GY1=y1;',
     '  var keep=comps.filter(function(q){return q.ink>=bestInk*0.25}).sort(function(a,b){return (a.b[1]-b.b[1])||(a.b[0]-b.b[0])});',
     '  if(!keep.length)keep=[{b:null}];',
+    /* 同日阿淵：「應該要是兩張（第一張上下各一單）」「最上面的白邊不見了」→ 一頁裡有兩張以上的單＝原檔就是排好的 A4，整頁照原樣印（不裁、不拆） */
+    '  if(keep.length>1){MULTI=true;return [c]}',
     '  return keep.map(function(q){var best=q.b,x0=GX0,y0=GY0,x1=GX1,y1=GY1;',
     '  if(best){x0=Math.max(x0,best[0]*G);y0=Math.max(y0,best[1]*G);x1=Math.min(x1,(best[2]+1)*G-1);y1=Math.min(y1,(best[3]+1)*G-1);',
     /* 在擦過線的墨點圖上收緊到真正的墨，再往外 3mm 內找標籤自己的實線外框（原圖），有就連框一起留 */
@@ -15479,13 +15481,18 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
     /* 2026-12-10 店員「可以直的嗎」：預設直的放進格子（不轉向，縮多一點），按鈕可切成橫的（轉 90 度、放比較大）。記在主頁 localStorage */
     /* 杰哥 2026-12-10：大榮貼紙每格最下面印著橘色網址/客服電話/KERRY logo（約底下 1.3cm），標籤不能蓋到 → 底部保留不排 */
     'var KFOOT=13;',
+    /* 2026-12-21 阿淵：可以切回「照原檔印」——不裁白邊、一頁就是原 PDF 的一頁。記在這台 localStorage */
+    'var NOCROP=false;try{NOCROP=localStorage.getItem("labelNoCrop")==="1"}catch(e){}',
+    'function ncPaint(){var b=document.getElementById("nocrop");if(b)b.textContent=NOCROP?"現在：照原檔印（點一下改回裁白邊）":"照原檔印（不裁白邊）";if(b)b.style.background=NOCROP?"#0f766e":"#64748b"}',
+    'document.getElementById("nocrop").onclick=function(){NOCROP=!NOCROP;try{localStorage.setItem("labelNoCrop",NOCROP?"1":"0")}catch(e){}ncPaint();render(LASTPW,false)};ncPaint();',
+    'var LASTPW=PW,MULTI=false;',
     /* 同日店員「印橫的剛好切掉」：橫的標籤寬到 99mm，A4 最左/最右那格貼近紙邊，印表機印不到的邊界（約 3~5mm）把它切掉 → 左右各留 7mm */
     'var KSIDE=7;',
     'var KUP=true;try{KUP=localStorage.getItem("kLabelUpright")!=="0"}catch(e){}',
     'function kDirPaint(){var b=document.getElementById("kdir");b.textContent="方向："+(KUP?"直的":"橫的")+"（點一下切換）"}',
     'document.getElementById("kdir").onclick=function(){KUP=!KUP;try{localStorage.setItem("kLabelUpright",KUP?"1":"0")}catch(e){}kDirPaint();if(KM)kBuild()};kDirPaint();',
     'document.getElementById("kprint").onclick=kSheetPdf;kPaint();',
-    'function render(pw, remember){',
+    'function render(pw, remember){LASTPW=pw;MULTI=false;',
     ' if(typeof pdfjsLib==="undefined"){bar.textContent="PDF 元件沒載進來（網路被擋？）";return}',
     ' bar.textContent="解開中…（共 "+Math.round(B64.length/1400)+" KB）";',
     ' pdfjsLib.getDocument({data:bytesOf(B64),password:pw}).promise.then(function(doc){',
@@ -15505,14 +15512,16 @@ function stOpenLabelViewer(w, arrayBuffer, kerryMode){
        三方 PDF 是整張 A4、標籤只佔上半。Safari 這類瀏覽器不吃 @page margin:0 →
        A4 圖 + 瀏覽器自己的邊界 = 溢出第二頁、邊邊還印網址日期。
        把四周白邊裁掉只留標籤本體（比例不動，實體尺寸照算），小很多就不會再溢頁。 */
-    '      cropWhite(c, scale).forEach(function(cc){',
+    '      (NOCROP?[c]:cropWhite(c, scale)).forEach(function(cc){',
     '      cc.style.setProperty("--pw", (cc.width/scale/72*25.4).toFixed(2)+"mm");',
     '      cc.style.setProperty("--ph", (cc.height/scale/72*25.4).toFixed(2)+"mm");',
-    '      pages.appendChild(cc);});',
+    '      cc._orig=c;pages.appendChild(cc);});',
     '     });',
     '    });});})(n);}',
     '  chain.then(function(){',
     '   if(remember){try{window.opener&&window.opener.__stSavePdfPw&&window.opener.__stSavePdfPw(pw)}catch(e){}}',
+    /* 有任何一頁是「一頁好幾張單」→ 這份是排好的 A4（例如 MOMO 第三方），每一頁都照原檔，不要第一頁原樣、第二頁被裁 */
+    '   if(MULTI&&!NOCROP){[].slice.call(pages.children).forEach(function(cc){var o=cc._orig;if(o&&o!==cc){o.style.setProperty("--pw",cc.style.getPropertyValue("--pw"));o._orig=o;var sc=o.width/cc.width;o.style.setProperty("--pw",(parseFloat(cc.style.getPropertyValue("--pw"))*sc).toFixed(2)+"mm");o.style.setProperty("--ph",(parseFloat(cc.style.getPropertyValue("--ph"))*o.height/cc.height).toFixed(2)+"mm");pages.replaceChild(o,cc)}})}',
     '   bar.textContent="已解開，正在開列印視窗…（沒跳出來就按 Ctrl/Cmd + P）";',
     '   document.getElementById("cleanpdf").style.display="";',
     '   document.getElementById("ksheet").style.display="inline-flex";',
