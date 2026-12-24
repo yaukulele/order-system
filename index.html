@@ -13029,6 +13029,63 @@ function openFix(user, dateStr){
   };
 }
 
+/* 幫別人打卡（2026-12-24 杰哥）：兩個人同時上班時，不用登出換帳號。
+   點名字 → 輸入「他本人」的密碼 → 依他現在的狀態打上班／下班。
+   這是本人當下打的（有輸密碼），所以不標「補登」，只多記 via＝在誰登入的畫面上打的。 */
+function openProxyPunch(){
+  const names = orderedUsers().filter(n=>n!==me);
+  const ov = document.createElement('div');
+  ov.className='ov';
+  const row = n=>{ const st=stateOf(n); const t=st.list.length?hm(st.list[st.list.length-1].at):'';
+    return '<button class="chip" data-u="'+esc(n)+'" style="display:flex;justify-content:space-between;gap:10px;width:100%;margin:0 0 6px">'
+      + '<b>'+esc(n)+'</b><span style="color:'+(st.working?'var(--grn)':'var(--dm)')+'">'
+      + (st.working?('上班中 · '+t+' 起'):(st.list.length?('已下班 · '+t):'今天還沒打卡'))+'</span></button>'; };
+  ov.innerHTML = '<div class="md" style="max-width:420px">'
+    + '<h3>幫別人打卡</h3>'
+    + '<div class="sub">點自己的名字，輸入自己的密碼就能打卡，不會換掉現在登入的 '+esc(me)+'</div>'
+    + '<div id="pp-list">'+names.map(row).join('')+'</div>'
+    + '<div id="pp-step" style="display:none">'
+    +   '<div class="fld"><label id="pp-who"></label><input id="pp-pw" type="password" autocomplete="off" placeholder="輸入本人的密碼"></div>'
+    + '</div>'
+    + '<div class="md-ft"><button class="btn" id="pp-c">取消</button><button class="btn btn-g" id="pp-s" style="display:none"></button></div>'
+    + '</div>';
+  pkLayer().appendChild(ov);
+  let sel = null;
+  const close = ()=>ov.remove();
+  ov.querySelector('#pp-c').onclick = close;
+  ov.onclick = e=>{ if(e.target===ov) close() };
+  ov.querySelectorAll('#pp-list .chip').forEach(b=>b.onclick=()=>{
+    sel = b.dataset.u; const st = stateOf(sel);
+    ov.querySelectorAll('#pp-list .chip').forEach(x=>x.classList.toggle('on', x===b));
+    ov.querySelector('#pp-step').style.display='block';
+    ov.querySelector('#pp-who').textContent = sel + ' 的密碼';
+    const go = ov.querySelector('#pp-s'); go.style.display=''; go.textContent = st.working ? (sel+' 下班打卡') : (sel+' 上班打卡');
+    const pw = ov.querySelector('#pp-pw'); pw.value=''; pw.focus();
+  });
+  ov.querySelector('#pp-pw').onkeydown = e=>{ if(e.key==='Enter') ov.querySelector('#pp-s').click() };
+  ov.querySelector('#pp-s').onclick = async ()=>{
+    if(!sel) return;
+    const pw = ov.querySelector('#pp-pw').value;
+    const u = users[sel] || {};
+    if(!pw || (pw!==u.password && pw!==u.pass)){ toast('密碼不對'); return }
+    await authReady;
+    const nowYm = ymOf(new Date());
+    let working = stateOf(sel).working;
+    if(nowYm !== ym){
+      try{ const s = await db.ref(P.punches+'/'+nowYm+'/'+sel).once('value'); const t = today();
+        const list = Object.values(s.val()||{}).filter(p=>p && p.at && dstr(new Date(p.at))===t).sort((a,b)=>a.at-b.at);
+        working = !!(list.length && list[list.length-1].type==='in'); }catch(e){}
+    }
+    const type = working ? 'out' : 'in';
+    try{
+      await db.ref(P.punches+'/'+nowYm+'/'+sel).push({type:type, at:firebase.database.ServerValue.TIMESTAMP, via:me});
+      logIt('幫別人打卡', sel+' '+(type==='in'?'上班':'下班')+'（在 '+me+' 的畫面）');
+      toast(sel+(type==='in'?' 上班打卡完成':' 下班打卡完成'));
+      close();
+    }catch(e){ toast('打卡失敗：'+e.message) }
+  };
+}
+
 async function delPunch(user, id){
   if(!isAdmin()){ toast('只有管理員可以刪打卡紀錄'); return }
   await authReady;
@@ -13242,8 +13299,10 @@ function renderHero(){
     +   '</div>'
     + '</div>'
     + '<button class="pk-btn' + (st.working ? ' out' : '') + '" id="pk-go">'
-    +   (st.working ? '下班打卡' : '上班打卡') + '</button>';
+    +   (st.working ? '下班打卡' : '上班打卡') + '</button>'
+    + '<button class="btn" id="pk-other" style="align-self:center">幫別人打卡</button>';
   $('pk-go').onclick = ()=>doPunch(st.working ? 'out' : 'in');
+  $('pk-other').onclick = ()=>openProxyPunch();
 }
 
 function renderBar(){
