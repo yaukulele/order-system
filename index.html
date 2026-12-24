@@ -4245,6 +4245,24 @@ authReady.then(()=>{db.ref('lineLinked').on('value',s=>{const v=s.val()||{},m={}
 /* 虧錢的單標一個「虧」字（杰哥 2026-12-13：撈單上寫虧字，不要顯示金額）。家裡 bot 電腦 price-watch/order_alert.py 算好寫 orderLoss/{訂單id}=1，金額只發到 Discord 給杰哥。 */
 let _orderLoss={},_orderLossT=0;
 authReady.then(()=>{db.ref('orderLoss').on('value',s=>{_orderLoss=s.val()||{};clearTimeout(_orderLossT);_orderLossT=setTimeout(()=>{try{renderList()}catch(e){}},300)},()=>{})});
+/* 立米特（台中）安裝／寄送訂單（阿淵 2026-12-24）：LINE 立米特群組建單 → momo-integration 寫 limitJobs/{訂單id}/{單id}（不含金額）。
+   紫＝立米特處理中、綠＝完成（點開看完成照片）。 */
+let _limitJobs={},_limitJobsT=0;
+authReady.then(()=>{db.ref('limitJobs').on('value',s=>{_limitJobs=s.val()||{};clearTimeout(_limitJobsT);_limitJobsT=setTimeout(()=>{try{renderList()}catch(e){}},300)},()=>{})});
+function limitJobBadge(o){
+  const m=o&&_limitJobs[o.id];if(!m)return '';
+  return Object.entries(m).map(([jid,j])=>{if(!j)return '';const done=j.status==='done';
+    const tip=(j.no||'')+' 立米特'+(j.typeLabel||'')+'：'+(j.items||'')+(done?'\n完成 '+String(j.doneAt||'').slice(0,16).replace('T',' ')+'（'+(j.doneBy||'')+'）\n點一下看完成照片 '+((j.photos||[]).length)+' 張':'\n立米特處理中');
+    return `<span class="ct-badge" style="cursor:pointer;background:${done?'#dcfce7':'#f3e8ff'};color:${done?'#166534':'#6b21a8'};border:1px solid ${done?'#86efac':'#d8b4fe'}" onclick="event.stopPropagation();openLimitJob('${esc(o.id)}','${esc(jid)}')" title="${esc(tip)}">台中${esc(j.typeLabel||'')}${done?' 完成':' 處理中'}</span>`}).join('');
+}
+function openLimitJob(oid,jid){
+  const j=((_limitJobs[oid]||{})[jid]);if(!j)return;
+  const ph=j.photos||[];
+  if(!ph.length){alert((j.no||'')+' 立米特'+(j.typeLabel||'')+' 處理中\n品項：'+(j.items||'')+'\n建立：'+String(j.createdAt||'').slice(0,16).replace('T',' '));return}
+  const w=window.open('','_blank');if(!w){window.open(ph[0],'_blank');return}
+  w.document.write('<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(j.no||'')+' 完成照片</title><body style="margin:0;padding:12px;font-family:sans-serif;background:#f8fafc"><h3 style="margin:0 0 8px">'+esc((j.no||'')+' 立米特'+(j.typeLabel||'')+' 完成')+'</h3><div style="color:#64748b;margin-bottom:10px">'+esc((j.items||'')+'｜'+String(j.doneAt||'').slice(0,16).replace('T',' ')+' '+(j.doneBy||''))+'</div>'+ph.map(u=>'<a href="'+esc(u)+'" target="_blank"><img src="'+esc(u)+'" style="width:100%;max-width:720px;display:block;margin:0 0 10px;border-radius:10px"></a>').join('')+'</body>');
+  w.document.close();
+}
 function lossBadge(o){return (o&&_orderLoss[o.id])?'<span title="這張單虧錢" style="font-size:9px;font-weight:700;color:#fff;background:#dc2626;border-radius:3px;padding:0 4px;margin-left:5px;line-height:15px;display:inline-block;vertical-align:middle;flex-shrink:0">虧</span>':''}
 /* 同一位客人的其他單（拿來看 LINE 有沒有對上）。阿淵 2026-12-21：姓名或電話寫兩個（呂學臨/呂科凜、0918112441/0983537475），
    只要其中一個對上就算同一位。原本 customerKey 拿整串電話比，拆開的那張就對不到。
@@ -4339,7 +4357,7 @@ function prepareOrderRow(o,opts){
   // MOMO 平台實際狀態（唯讀同步來的）＋ 跟本機狀態對不上的標記
   const momoBadge=platformLiveBadge(o)+momoFlagBadge(o)+momoReturnBadge(o)+preOrderBadge(o)+promiseBadge(o)+(window.inboxOrderBadge?window.inboxOrderBadge(o):'');
   const momoDiff=platformDiffBadge(o);
-  const custBadge=custRepeatBadge(o)+(lineBadge(o)||lineBindBadge(o));
+  const custBadge=custRepeatBadge(o)+(lineBadge(o)||lineBindBadge(o))+limitJobBadge(o);
   return{ps,ph,qty,addrAttrs,noteShort,installInfo,addonInfo,newBadge,addrBadge,trackInfo,region,remoteBadge,scmDate,scmActive,scmBadge,custBadge,momoBadge,momoDiff};
 }
 // 從地址抽「縣市 + 區」簡化字串 — 第一頁就能看出大概在哪
