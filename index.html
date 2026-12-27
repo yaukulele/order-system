@@ -4686,7 +4686,14 @@ function buildOrderActions(o,variant){
     :'';
   // 一鍵補寄：照這張單的客人資料另開一張不收費的補寄單（杰哥 2026-11-16）
   const reship=isMob?`<button onclick="openReship('${oid}')" style="color:#c2410c;border-color:#fdba74" title="少寄/寄錯/壞掉要再寄東西 → 照這張單的姓名電話地址自動建一張補寄單">補寄</button>`:`<button class="act" onclick="openReship('${oid}')" title="少寄/寄錯/壞掉要再寄東西 → 照這張單的姓名電話地址自動建一張補寄單" style="border-color:#fdba74;color:#c2410c">補寄</button> `;
-  return{addrAck,ship,shipDone,amtPaidBtn,instPaid,addonPaid,quickAddInstall,quickAddAddon,edit,copy,cam,del,prodLink,sms,fillLabel,reship};
+  /* 退貨取件：叫大榮司機去客人那收貨送回門市（杰哥 2026-12-27「製作」，原本在大榮網頁手寫取件單）。
+     叫過的顯示「取件中」，點開看單號／再叫一次。沒有地址的單（店取、超商）不顯示。 */
+  const _kr=o.kerryReturn&&o.kerryReturn.bln?o.kerryReturn:null;
+  const retTip=_kr?('已叫大榮退貨取件，單號 '+_kr.bln+'（點開看）'):'客人要退貨 → 一鍵叫大榮司機去客人那收貨，送回門市（不用手寫取件單）';
+  const ret=!String(o.address||'').trim()?'':(isMob
+    ?`<button onclick="openKerryReturn('${oid}')" style="color:#0f766e;border-color:#5eead4${_kr?';background:#f0fdfa':''}" title="${retTip}">${_kr?'取件中':'退貨取件'}</button>`
+    :`<button class="act" onclick="openKerryReturn('${oid}')" title="${retTip}" style="border-color:#5eead4;color:#0f766e${_kr?';background:#f0fdfa':''}">${_kr?'取件中':'退貨'}</button> `);
+  return{addrAck,ship,shipDone,amtPaidBtn,instPaid,addonPaid,quickAddInstall,quickAddAddon,edit,copy,cam,del,prodLink,sms,fillLabel,reship,ret};
 }
 
 // 商品頁網址 — 重複確認訂單買的商品用
@@ -5873,7 +5880,7 @@ const checked=selectedIds.has(o.id);
 // 規格併入品名 cell — 用小 pill 顯示，省一整欄寬度給操作欄
 // 規格放最前面 — 之前放品名後面，品名太長會被 truncate 切掉，看不到規格要點編輯。
 const prodSpecCombined=`<span style="display:flex;align-items:center;min-width:0">${r.ps.specs?`<span class="spec-pill" title="${esc(r.ps.specs)}" style="margin-right:6px;flex-shrink:0">${esc(r.ps.specs)}</span>`:''}<span style="overflow:hidden;text-overflow:ellipsis;min-width:0">${escWithHL(r.ps.name)}</span>${stockBadge(o)}${lossBadge(o)}</span>`;
-h+=`<tr${r.scmActive?' class="row-scm"':''}><td class="batch-cell"><input type="checkbox" data-oid="${o.id}" ${checked?'checked':''} onclick="toggleRowSelected('${o.id}')"></td><td class="mono" style="width:56px">${fmtD(o.date)}${(_hm=>_hm?`<div style="font-size:10px;color:var(--dm);margin-top:1px" title="進單時間">${_hm}</div>`:'')(orderTimeHM(o))}${r.newBadge?' '+r.newBadge:''}</td><td style="width:44px;text-align:center">${platformPill(o.platform)}${r.addrBadge?' '+r.addrBadge:''}</td><td class="prod-cell" onclick="openEdit('${oid}')" style="cursor:pointer" title="點擊編輯：${esc(o.product)}">${prodSpecCombined}</td><td class="tab-list-mobile-hide qty-cell"><input type="text" inputmode="numeric" value="${r.qty}" oninput="this.value=cn(this.value);setQty('${oid}',this.value)" class="fee-input qty-input" style="width:34px${r.qty>1?';border-color:var(--mo);background:var(--mo-bg);color:var(--mo);font-weight:800':''}"></td><td class="name-cell" title="${r.ph?'電話 '+esc(r.ph):''}${o.address?'\n地址 '+esc(o.address):''}${r.noteShort?'\n備註 '+esc(r.noteShort):''}"><span style="white-space:normal">${o.name?`<span style="cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:2px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 鎖定看「${esc(o.name)}」的所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.region?`<span style="font-size:9px;color:#1657b5;background:#e8eef9;border-radius:3px;padding:1px 5px;margin-left:5px;font-weight:700;white-space:nowrap;display:inline-block" title="${esc(o.address||'')}">${esc(r.region)}</span>`:''}${r.remoteBadge?`<span style="margin-left:4px">${r.remoteBadge}</span>`:''}${r.scmBadge?`<span style="margin-left:4px">${r.scmBadge}</span>`:''}${r.custBadge?`<span class="cust-wrap">${r.custBadge}</span>`:''}</span>${r.ph?`<div style="font-size:9px;color:var(--dm);font-family:var(--mono);margin-top:1px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${phoneTel(r.ph)}</div>`:''}${r.noteShort?`<div style="font-size:9px;color:#b45309;background:#fef9ec;border-radius:3px;padding:2px 5px;margin-top:2px;max-width:190px;white-space:normal;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" title="${esc(r.noteShort)}">${escWithHL(r.noteShort)}</div>`:''}</td><td class="tab-list-mobile-hide acc-cell">${ib}</td><td class="tab-list-mobile-hide acc-cell">${ab}</td><td class="total-cell" id="tot-${oid}" style="width:78px">${$(totN(o))}${r.trackInfo}</td><td style="width:96px;white-space:nowrap"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o,true)}${(r.momoBadge||r.momoDiff)?`<div style="margin-top:3px;display:flex;flex-direction:column;gap:2px;align-items:flex-start">${r.momoBadge}${r.momoDiff}</div>`:''}</td><td class="act-cell"><div class="act-wrap">${a.addrAck}${a.ship}${a.shipDone}${a.amtPaidBtn}${a.instPaid}${a.addonPaid}${a.prodLink}${a.fillLabel}${a.sms}${a.edit}${a.copy}${a.reship}${a.cam}${a.del}</div></td></tr>`});
+h+=`<tr${r.scmActive?' class="row-scm"':''}><td class="batch-cell"><input type="checkbox" data-oid="${o.id}" ${checked?'checked':''} onclick="toggleRowSelected('${o.id}')"></td><td class="mono" style="width:56px">${fmtD(o.date)}${(_hm=>_hm?`<div style="font-size:10px;color:var(--dm);margin-top:1px" title="進單時間">${_hm}</div>`:'')(orderTimeHM(o))}${r.newBadge?' '+r.newBadge:''}</td><td style="width:44px;text-align:center">${platformPill(o.platform)}${r.addrBadge?' '+r.addrBadge:''}</td><td class="prod-cell" onclick="openEdit('${oid}')" style="cursor:pointer" title="點擊編輯：${esc(o.product)}">${prodSpecCombined}</td><td class="tab-list-mobile-hide qty-cell"><input type="text" inputmode="numeric" value="${r.qty}" oninput="this.value=cn(this.value);setQty('${oid}',this.value)" class="fee-input qty-input" style="width:34px${r.qty>1?';border-color:var(--mo);background:var(--mo-bg);color:var(--mo);font-weight:800':''}"></td><td class="name-cell" title="${r.ph?'電話 '+esc(r.ph):''}${o.address?'\n地址 '+esc(o.address):''}${r.noteShort?'\n備註 '+esc(r.noteShort):''}"><span style="white-space:normal">${o.name?`<span style="cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--ht);text-underline-offset:2px" onclick="event.stopPropagation();searchCustomerOrders(${jsArg(o.name)})" title="🔒 鎖定看「${esc(o.name)}」的所有訂單">${escWithHL(o.name)}</span>`:'(無姓名)'}${r.region?`<span style="font-size:9px;color:#1657b5;background:#e8eef9;border-radius:3px;padding:1px 5px;margin-left:5px;font-weight:700;white-space:nowrap;display:inline-block" title="${esc(o.address||'')}">${esc(r.region)}</span>`:''}${r.remoteBadge?`<span style="margin-left:4px">${r.remoteBadge}</span>`:''}${r.scmBadge?`<span style="margin-left:4px">${r.scmBadge}</span>`:''}${r.custBadge?`<span class="cust-wrap">${r.custBadge}</span>`:''}</span>${r.ph?`<div style="font-size:9px;color:var(--dm);font-family:var(--mono);margin-top:1px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${phoneTel(r.ph)}</div>`:''}${r.noteShort?`<div style="font-size:9px;color:#b45309;background:#fef9ec;border-radius:3px;padding:2px 5px;margin-top:2px;max-width:190px;white-space:normal;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical" title="${esc(r.noteShort)}">${escWithHL(r.noteShort)}</div>`:''}</td><td class="tab-list-mobile-hide acc-cell">${ib}</td><td class="tab-list-mobile-hide acc-cell">${ab}</td><td class="total-cell" id="tot-${oid}" style="width:78px">${$(totN(o))}${r.trackInfo}</td><td style="width:96px;white-space:nowrap"><button class="${stCls(o.status)}" onclick="openStatusMenu('${oid}',event)" title="本機狀態（點擊修改）">${o.status} ▾</button>${ktChipFor(o,true)}${(r.momoBadge||r.momoDiff)?`<div style="margin-top:3px;display:flex;flex-direction:column;gap:2px;align-items:flex-start">${r.momoBadge}${r.momoDiff}</div>`:''}</td><td class="act-cell"><div class="act-wrap">${a.addrAck}${a.ship}${a.shipDone}${a.amtPaidBtn}${a.instPaid}${a.addonPaid}${a.prodLink}${a.fillLabel}${a.sms}${a.edit}${a.copy}${a.reship}${a.ret}${a.cam}${a.del}</div></td></tr>`});
 h+='</tbody></table></div>';if(dtrunc)h+=`<div style="text-align:center;padding:12px 8px"><button class="btn" onclick="_deskExpand=true;renderList()">顯示全部 ${fl.length} 筆（目前先顯示前 ${DLIMIT} 筆，避免大量訂單卡頓）</button></div>`;h+='</div>';
 // 水平捲動位置沿用上一次 render — 視窗不夠寬要滑到右邊看操作鈕時，按一下鈕就整個彈回最左邊（姓名/尚未電聯 那排跟著跳掉）很難用
 const _prevSL=document.querySelector('#list-area .tbl-scroll')?.scrollLeft||0;
@@ -5931,6 +5938,7 @@ ${a.sms}
 ${a.edit}
 ${a.copy}
 ${a.reship}
+${a.ret}
 ${a.cam}
 ${a.del}
 </div></div>`});
@@ -7519,6 +7527,66 @@ ${prev.length?`<div style="color:#c2410c;margin-top:4px"><b>這張單已經補�
 <div class="modal-ft"><button class="btn" onclick="closeModal()">取消</button><button class="btn btn-g" onclick="saveReship()" id="rs-save">建立補寄單</button></div>`;
   document.getElementById('modal-overlay').classList.remove('hidden');document.body.style.overflow='hidden';
   setTimeout(()=>{const el=document.getElementById('rs-product');if(el)el.focus()},50)}
+/* ===== 退貨取件（大榮 PickupV2，杰哥 2026-12-27）=====
+   取件人＝客人（司機去的地方），收貨人＝門市（後端固定帶三峽大德路216號、客代 18005330）。
+   🔴 大榮的取件 API 沒有取消 → 按下去就是真的派一趟車。所以一定先確認；
+      同一張單叫過一次，再按只會回原單號，要再叫一次（上次沒取到、第二次退貨）要勾「再叫一次」。
+   中午 12 點後送出＝隔天派車；六日不派。只有正式模式才寫回訂單。 */
+var _retFrom=null;
+async function openKerryReturn(oid){const o=findO(oid);if(!o)return;
+  if(editId&&_modalDirty&&!confirm('編輯視窗有改到還沒儲存的東西，切去退貨取件會丟掉，確定嗎？'))return;
+  editId=null;shipId=null;_modalDirty=false;_retFrom=oid;
+  let mem={};try{mem=await loadShipSizes()}catch(_){}
+  const sz=lookupSize(o,mem);
+  const cai=sz&&sz.cai!=null?String(sz.cai):'';
+  const model=guessModel(o.product)||String(o.product||'').slice(0,30);
+  const remark=('退貨 '+model+(o.specs?' '+o.specs:'')+(o.orderNo?' 原單'+o.orderNo:'')).slice(0,100);
+  const kr=o.kerryReturn&&o.kerryReturn.bln?o.kerryReturn:null;
+  document.getElementById('modal-body').innerHTML=`<h3>↩ 退貨取件（大榮派車）</h3>
+<div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;font-size:11px;margin-bottom:12px;line-height:1.6">
+<div><b>原單：</b>${platformPill(o.platform)} <span class="mono">${esc(o.orderNo||'')}</span>　${esc(fmtD(o.date)||'')}</div>
+<div><b>商品：</b>${esc(o.product||'')}${o.specs?'（'+esc(o.specs)+'）':''} × ${o.qty||1}</div>
+${kr?`<div style="color:#0f766e;margin-top:4px"><b>這張已經叫過取件${kr.times>1?' '+kr.times+' 次':''}：</b>單號 <span class="mono">${esc(kr.bln)}</span>　${esc(String(kr.at||'').slice(0,16).replace('T',' '))}${kr.dispatchDate?'　派車日 '+esc(kr.dispatchDate.slice(5).replace('-','/')):''} ${ktChip(kr.bln)}</div>`:''}</div>
+<div style="font-size:12px;font-weight:700;margin-bottom:4px">取件人（司機去這裡收貨）</div>
+<div class="fg"><div class="fi"><label>姓名 *</label><input id="kr-name" value="${esc(shipName(o))}"></div><div class="fi"><label>電話 *</label><input id="kr-phone" value="${esc(o.realPhone||o.phone||'')}"></div></div>
+<div class="fg full"><div class="fi"><label>地址 *（縣市＋區要寫完整）</label><input id="kr-addr" value="${esc(o.address||'')}"></div></div>
+<div class="fg"><div class="fi"><label>才數 *${cai?' <span style="font-size:10px;color:var(--ht)">（上次出貨記的）</span>':''}</label><input id="kr-cai" inputmode="numeric" value="${esc(cai)}" oninput="this.value=cn(this.value)"></div><div class="fi"><label>件數</label><input id="kr-piece" inputmode="numeric" value="1" oninput="this.value=cn(this.value)"></div></div>
+<div class="fg full"><div class="fi"><label>備註（司機看得到）</label><input id="kr-remark" maxlength="100" value="${esc(remark)}"></div></div>
+<div style="font-size:11px;color:var(--dm);margin-top:4px;line-height:1.6">收貨方：<b>改變音樂工作室</b>／新北市三峽區大德路216號／0986-831-208（客代 18005330）<br>
+中午 12 點前送出＝當天派車，12 點後＝隔天，六日不派。<span style="color:#b91c1c">大榮取件沒有線上取消，送錯要打給站所。</span></div>
+${kr?`<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px;color:#b45309"><input type="checkbox" id="kr-again"> 再叫一次車（上次沒取到／這是第二次退貨）</label>`:''}
+<div id="kr-msg" style="font-size:12px;margin-top:8px"></div>
+<div class="modal-ft"><button class="btn" onclick="closeModal()">關閉</button><button class="btn btn-g" onclick="doKerryReturn()" id="kr-send" style="background:#0f766e;border-color:#0f766e">送出取件</button></div>`;
+  document.getElementById('modal-overlay').classList.remove('hidden');document.body.style.overflow='hidden';
+  setTimeout(()=>{const el=document.getElementById(cai?'kr-remark':'kr-cai');if(el)el.focus()},50)}
+async function doKerryReturn(){const o=findO(_retFrom);if(!o){alert('原單已不存在');closeModal();return}
+  const v=id=>(document.getElementById(id)||{}).value||'';
+  const item={orderKey:o.id,name:v('kr-name').trim(),phone:v('kr-phone').trim(),address:v('kr-addr').trim(),
+    volume:fwToHw(v('kr-cai')).trim(),pieces:parseInt(fwToHw(v('kr-piece')),10)||1,remark:v('kr-remark').trim(),pickupNo:String(o.orderNo||'').slice(0,30)};
+  const again=!!(document.getElementById('kr-again')||{}).checked;
+  const miss=[!item.name&&'姓名',!item.phone&&'電話',!item.address&&'地址',!(Number(item.volume)>0)&&'才數'].filter(Boolean);
+  const msg=document.getElementById('kr-msg');
+  if(miss.length){msg.innerHTML=`<span style="color:#b91c1c">請填：${miss.join('、')}</span>`;return}
+  const kr=o.kerryReturn&&o.kerryReturn.bln?o.kerryReturn:null;
+  if(kr&&!again){msg.innerHTML=`<span style="color:#0f766e">這張已經叫過取件（單號 ${esc(kr.bln)}），不會重複派車。要再叫一次請勾上面的「再叫一次車」。</span>`;return}
+  if(!confirm(`確定叫大榮去收貨？\n\n${item.name}　${item.phone}\n${item.address}\n才數 ${item.volume}、${item.pieces} 件\n\n送出就會派車，大榮沒有線上取消。`))return;
+  const btn=document.getElementById('kr-send');if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='送大榮中…'}
+  let r;
+  try{r=await kerryApi('/api/kerry/pickup',{item,again,confirm:'YES'})}
+  catch(e){msg.innerHTML=`<span style="color:#b91c1c">${esc(e.message)}</span>`;if(btn){btn.disabled=false;btn.textContent='送出取件'}return}
+  if(btn){btn.disabled=false;btn.textContent='送出取件'}
+  if(!r.ok){msg.innerHTML=`<span style="color:#b91c1c">沒送成功：${esc(r.error||'')}</span>`;return}
+  const modeTxt=r.mode==='prod'?'':(r.mode==='test'?'（大榮測試環境，不會真的派車，也不寫回訂單）':'（模擬模式，沒有連大榮）');
+  if(r.already){msg.innerHTML=`<span style="color:#0f766e">之前就叫過了（單號 ${esc(r.bln)}），這次沒有重複派車。</span>`;return}
+  if(r.mode==='prod'){
+    o.kerryReturn={bln:r.bln,at:r.at||new Date().toISOString(),times:r.times||1,dispatchDate:r.dispatchDate||'',mode:r.mode,
+      prev:kr?[].concat(kr.prev||[],[kr.bln]):null};
+    logActivity(o,`退貨取件：大榮單號 ${r.bln}，${r.dispatch||''}（${item.name} ${item.address}，才數 ${item.volume}）`);saveOne(o);
+    try{kerryApi('/api/kerry/track-refresh',{blns:[r.bln]}).catch(()=>{})}catch(_){}
+  }
+  msg.innerHTML=`<div style="background:#f0fdfa;border:1px solid #5eead4;border-radius:8px;padding:8px 12px;color:#0f766e;font-weight:700">已叫大榮取件 ${modeTxt}<br>取件單號 <span class="mono">${esc(r.bln)}</span>　${esc(r.dispatch||'')}</div>`;
+  if(btn)btn.style.display='none';
+  try{renderList()}catch(_){}}
 var _reshipFrom=null;
 function saveReship(){const src=findO(_reshipFrom);if(!src){alert('原單已不存在');closeModal();return}
   const product=(document.getElementById('rs-product').value||'').trim();
