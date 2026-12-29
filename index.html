@@ -8664,7 +8664,7 @@ async function batchKerry(){
     <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:flex-end">
       <label>出貨地<br><select id="k-origin">
         <option value="store">門市（三峽）客代 18005330 — ${esc(pool('store'))}</option>
-        <option value="warehouse">倉庫（土城）客代 10000000 — ${esc(pool('warehouse'))}</option></select></label>
+        ${currentUser==='Allie'?`<option value="warehouse">倉庫（土城）客代 10000000（板橋所，只有 Allie 能選）— ${esc(pool('warehouse'))}</option>`:''}</select></label>
       <label>指送日期<br><input type="date" id="k-etp" value="${etpDefault}" onchange="kerryEtpWarn()">
         <div id="k-etp-warn" style="font-size:11px;margin-top:2px"></div></label>
       <label style="font-size:12px">出貨日<br><select id="k-shipday" onchange="kerryShipDayChange()">${(()=>{const a=kerryShipDay(),b=_nextWorkday(a),wd=d=>['日','一','二','三','四','五','六'][new Date(d+'T12:00:00').getDay()];
@@ -8706,7 +8706,8 @@ async function batchKerry(){
   document.getElementById('modal-overlay').classList.remove('hidden');document.body.style.overflow='hidden';
   kerryEtpWarn();
   // 記住上次的出貨地；同一天接著印就從上次印到的下一格開始（半張貼紙接著用）
-  const lo=_kLS('kerryOrigin');if(lo&&document.querySelector('#k-origin option[value="'+lo+'"]'))document.getElementById('k-origin').value=lo;
+  // 2026-12-29 杰哥：預設一律門市 18005330（樹林所）；不再記上次選的出貨地，10000000 只有 Allie 能選、每次要自己選
+  document.getElementById('k-origin').value='store';
   document.querySelectorAll('#modal-body [data-chg]').forEach(_kSlotPaint);
 }
 // 「今天已送大榮」清單：列今天出的每一筆、可勾選取消、重開標籤／明細（杰哥 2026-10-10）
@@ -8944,6 +8945,8 @@ async function doKerry(){
     if(gifts[i]&&/^贈品[：:]?\s*$/.test(notes[i])){alert('「'+groups[i].name+'」勾了只寄贈品，備註請寫要寄什麼（例：贈品：鼓椅＋耳機），標籤上會印');const n=document.getElementById('knote_'+i);if(n)n.focus();return}
   }
   const origin=document.getElementById('k-origin').value;
+  if(origin==='warehouse'){if(currentUser!=='Allie'){alert('客代 10000000 只有 Allie 的帳號能用，請改選門市 18005330（樹林所）');return}
+    if(!confirm('這批要用客代 10000000 出貨？\n這個客代的資料只會傳到板橋所，不會到樹林所。\n一般寄貨請用門市 18005330。'))return}
   /* 指送日期是「開視窗那一刻」算好填進去的，出貨日卻是「按下送出這一刻」才算 ——
      視窗開著跨過半夜（晚上包貨包到凌晨很常見）就會對不起來：
      例：週五 23:50 開窗 → 指送填下週一；00:05 才按送出 → 出貨日也變下週一 → 指送＝出貨日，
