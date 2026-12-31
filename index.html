@@ -13206,6 +13206,8 @@ function openProxyPunch(){
     const type = working ? 'out' : 'in';
     try{
       await db.ref(P.punches+'/'+nowYm+'/'+sel).push({type:type, at:firebase.database.ServerValue.TIMESTAMP, via:me});
+      // 2026-12-31 杰哥：幫別人打下班卡也要把那個人在店內電腦上的撈單／庫存／POS／課務登出
+      if(type==='out'){ try{ await db.ref('logoutAll/'+sel).set({at:firebase.database.ServerValue.TIMESTAMP,src:'下班打卡（'+me+' 幫打）',by:me}) }catch(e){} }
       logIt('幫別人打卡', sel+' '+(type==='in'?'上班':'下班')+'（在 '+me+' 的畫面）');
       toast(sel+(type==='in'?' 上班打卡完成':' 下班打卡完成'));
       close();
