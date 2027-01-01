@@ -5603,7 +5603,7 @@ const STK_COLORS=[[/黑|BLACK|BK/i,['BK','BL','B','BB','BLK','MB','黑','黑色'
 function stkBuildIndex(items){
   const models=new Map(),names=new Map(),full=new Map(),split=new Map();
   for(const it of items){
-    const f=invNorm(it.n);if(stkIsModel(f)&&/^[A-Z0-9]+$/.test(f)){if(!full.has(f))full.set(f,[]);full.get(f).push(it)}
+    const f=invNorm(it.n);if((stkIsModel(f)||/^[A-Z]\d$/.test(f))&&/^[A-Z0-9]+$/.test(f)){/* 2 碼型號（aNueNue U3）整個品名完全一樣才對（杰哥 2027-01-01 U3 顯示沒建） */if(!full.has(f))full.set(f,[]);full.get(f).push(it)}
     const b=invNorm(stkBase(it.n));
     if(stkIsModel(b)){if(!models.has(b))models.set(b,[]);models.get(b).push(it);continue}
     const parts=String(it.n||'').trim().split(/\s+/).map(invNorm);

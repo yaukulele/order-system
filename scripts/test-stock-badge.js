@@ -84,5 +84,16 @@ ck("2 台 3 張單：最晚的 a 缺貨，寫被前面單佔走", kind(orders[0]
 orders[6].invDeducted = true; SET(items, map);
 ck("扣過的已出貨單不再佔庫存 → a 也有貨", kind(orders[0]) === "ok");
 
+// 2 碼型號（aNueNue U3）：品名完全一樣要對得到，U36／CU3 不能對到（杰哥 2027-01-01）
+{
+  const it2 = [...items, { id: "u3", b: "aNueNue", n: "U3", q: 2, z: "店內" }];
+  orders.length = 0;
+  orders.push(O("u1", "2027-01-01", "未確認", "U3 合板系列 26吋烏克麗麗(原廠保固公司貨 贈送五大配件)"));
+  orders.push(O("u2", "2027-01-01", "未確認", "aNueNue U36 烏克麗麗"));
+  SET(it2, {});
+  ck("U3 訂單對到庫存 U3 → 有貨", kind(orders[0]) === "ok", kind(orders[0]));
+  ck("U36 不會對到 U3", kind(orders[1]) === "none", kind(orders[1]));
+}
+
 console.log(bad ? `\n${bad} 個失敗` : "\n全部通過");
 process.exit(bad ? 1 : 0);
